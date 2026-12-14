@@ -10,7 +10,7 @@ pub const CURRENT_SCHEMA_VERSION: u32 = 0;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
-    pub entry_data: Day,
+    pub data: Day,
     pub body: String,
 }
 
@@ -38,7 +38,7 @@ pub fn parse_entry(source: &str, config: &Config) -> Result<Entry, EntryParseErr
     day.validate(config)?;
 
     Ok(Entry {
-        entry_data: day,
+        data: day,
         body: body.to_owned(),
     })
 }
