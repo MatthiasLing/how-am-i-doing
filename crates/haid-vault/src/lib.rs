@@ -1,6 +1,6 @@
 //! Filesystem operations for a How Am I Doing vault.
 
-use chrono::{Duration, NaiveDate};
+use chrono::NaiveDate;
 use haid_core::{parse_entry, Config, Entry, EntryParseError, ValidationError};
 use std::{
     fs, io,
@@ -25,12 +25,6 @@ pub enum VaultError {
     },
     #[error("entry date {expected} does not match its path")]
     DateMismatch { expected: NaiveDate, path: PathBuf },
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct DaySummary {
-    pub date: NaiveDate,
-    pub overall: Option<f64>,
 }
 
 #[derive(Debug, Clone)]
@@ -128,22 +122,6 @@ impl Vault {
         }
         cleanup_dir(&entries)
     }
-
-    pub fn aggregate(
-        &self,
-        start: NaiveDate,
-        end: NaiveDate,
-    ) -> Result<Vec<DaySummary>, VaultError> {
-        let mut summaries = Vec::new();
-        let mut date = start;
-        while date <= end {
-            if let Some((_, overall)) = self.load_day(date)? {
-                summaries.push(DaySummary { date, overall });
-            }
-            date += Duration::days(1);
-        }
-        Ok(summaries)
-    }
 }
 
 fn read_file(path: &Path) -> Result<String, VaultError> {
@@ -208,7 +186,7 @@ mod tests {
     }
 
     #[test]
-    fn saves_loads_and_aggregates_entries() {
+    fn saves_and_loads_entries() {
         let directory = tempfile::tempdir().unwrap();
         let vault = Vault::new(directory.path());
         fs::create_dir_all(vault.config_path().parent().unwrap()).unwrap();
@@ -221,14 +199,8 @@ mod tests {
             .unwrap();
 
         assert_eq!(vault.load_day(first).unwrap().unwrap().1, Some(9.0));
-        assert_eq!(
-            vault
-                .aggregate(first, first + Duration::days(2))
-                .unwrap()
-                .len(),
-            2
-        );
-        assert!(vault.load_day(first + Duration::days(2)).unwrap().is_none());
+        let missing_date = first.succ_opt().unwrap().succ_opt().unwrap();
+        assert!(vault.load_day(missing_date).unwrap().is_none());
     }
 
     #[test]
