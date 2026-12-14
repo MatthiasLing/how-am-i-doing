@@ -12,6 +12,7 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 name = "haid-core"
 version = "0.1.0"
 dependencies = [
+ "markdown-frontmatter",
  "serde",
  "serde_yaml",
  "thiserror",
@@ -38,6 +39,17 @@ name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+
+[[package]]
+name = "markdown-frontmatter"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "02a46ec238a43080a53dc296b015d91fa033030d25bc05863f899915265afd5d"
+dependencies = [
+ "serde",
+ "serde_yaml",
+ "thiserror",
+]
 
 [[package]]
 name = "proc-macro2"

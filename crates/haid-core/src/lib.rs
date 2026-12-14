@@ -8,6 +8,42 @@ use thiserror::Error;
 
 pub const CURRENT_SCHEMA_VERSION: u32 = 0;
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct Entry {
+    pub data: EntryData,
+    pub body: String,
+}
+
+#[derive(Debug, Error)]
+pub enum EntryParseError {
+    #[error("entry is missing YAML front matter")]
+    MissingFrontmatter,
+
+    #[error("invalid YAML front matter: {0}")]
+    Yaml(#[from] serde_yaml::Error),
+
+    #[error("invalid entry: {0}")]
+    Validation(#[from] ValidationError),
+}
+
+pub fn parse_entry(source: &str, config: &Config) -> Result<Entry, EntryParseError> {
+    let (day, body) =
+        markdown_frontmatter::parse::<EntryData>(source).map_err(|error| match error {
+            markdown_frontmatter::Error::AbsentClosingDelimiter(_) => {
+                EntryParseError::MissingFrontmatter
+            }
+            markdown_frontmatter::Error::InvalidYaml(error)
+            | markdown_frontmatter::Error::DeserializeYaml(error) => EntryParseError::Yaml(error),
+            markdown_frontmatter::Error::DisabledFormat(_) => EntryParseError::MissingFrontmatter,
+        })?;
+    day.validate(config)?;
+
+    Ok(Entry {
+        data: day,
+        body: body.to_owned(),
+    })
+}
+
 /// The configured kind of a category.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -89,7 +125,7 @@ pub enum FieldValue {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Day {
+pub struct EntryData {
     #[serde(rename = "schemaVersion")]
     pub schema_version: u32,
     pub date: String,
@@ -98,7 +134,7 @@ pub struct Day {
     pub tags: Vec<String>,
 }
 
-impl Day {
+impl EntryData {
     pub fn validate(&self, config: &Config) -> Result<(), ValidationError> {
         config.validate()?;
 
@@ -235,7 +271,7 @@ mod tests {
         scores.insert("health".into(), Some(FieldValue::Numeric(0.0)));
         scores.insert("exercised".into(), Some(FieldValue::Boolean(false)));
         scores.insert("missing".into(), None);
-        let day = Day {
+        let day = EntryData {
             schema_version: 0,
             date: "2026-12-13".into(),
             scores,
@@ -253,7 +289,7 @@ mod tests {
         let mut scores = BTreeMap::new();
         scores.insert("health".into(), Some(FieldValue::Numeric(7.5)));
         scores.insert("exercised".into(), Some(FieldValue::Boolean(true)));
-        let day = Day {
+        let day = EntryData {
             schema_version: 0,
             date: "2026-12-13".into(),
             scores,
@@ -276,7 +312,7 @@ mod tests {
         let mut scores = BTreeMap::new();
         scores.insert("health".into(), Some(FieldValue::Numeric(8.0)));
         scores.insert("exercised".into(), Some(FieldValue::Boolean(false)));
-        let day = Day {
+        let day = EntryData {
             schema_version: 0,
             date: "2026-12-13".into(),
             scores,
@@ -290,7 +326,7 @@ mod tests {
     fn rejects_unknown_and_wrong_type_values() {
         let mut scores = BTreeMap::new();
         scores.insert("unknown".into(), Some(FieldValue::Numeric(1.0)));
-        let day = Day {
+        let day = EntryData {
             schema_version: 0,
             date: "2026-12-13".into(),
             scores,
@@ -303,7 +339,7 @@ mod tests {
 
         let mut scores = BTreeMap::new();
         scores.insert("health".into(), Some(FieldValue::Boolean(true)));
-        let day = Day {
+        let day = EntryData {
             schema_version: 0,
             date: "2026-12-13".into(),
             scores,
@@ -321,7 +357,7 @@ mod tests {
     fn rejects_invalid_numeric_values() {
         let mut scores = BTreeMap::new();
         scores.insert("health".into(), Some(FieldValue::Numeric(7.25)));
-        let day = Day {
+        let day = EntryData {
             schema_version: 0,
             date: "2026-12-13".into(),
             scores,

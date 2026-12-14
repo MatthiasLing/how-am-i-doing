@@ -5,9 +5,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+markdown-frontmatter = { version = "0.5.1", default-features = false, features = ["yaml"] }
 serde = { version = "1", features = ["derive"] }
-thiserror = "2"
-
-[dev-dependencies]
 serde_yaml = "0.9"
+thiserror = "2"
 
