@@ -113,3 +113,11 @@ fn near_match_frontmatter_delimiter_is_rejected() {
         Err(haid_core::EntryParseError::MissingFrontmatter)
     ));
 }
+
+#[test]
+fn missing_frontmatter_fails_to_deserialize() {
+    assert!(matches!(
+        parse_entry("# Entry\n\nBody", &config()),
+        Err(haid_core::EntryParseError::Yaml(_))
+    ));
+}
