@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "How Am I Doing?",
+  "productName": "How Am I Doing",
   "version": "0.1.0",
   "identifier": "com.matthias.howamidoing",
   "build": {
