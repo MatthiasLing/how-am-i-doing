@@ -117,23 +117,8 @@ impl Vault {
                 source,
             })?;
         }
-        let temp_path = path.with_extension("mdtemp");
-        fs::write(&temp_path, source).map_err(|source| VaultError::Io {
-            path: temp_path.clone(),
-            source,
-        })?;
-        let file = fs::OpenOptions::new()
-            .write(true)
-            .open(&temp_path)
-            .map_err(|source| VaultError::Io {
-                path: temp_path.clone(),
-                source,
-            })?;
-        file.sync_all().map_err(|source| VaultError::Io {
-            path: temp_path.clone(),
-            source,
-        })?;
-        fs::rename(&temp_path, &path).map_err(|source| VaultError::Io { path, source })
+        atomic_replace::write(&path, source.as_bytes())
+            .map_err(|source| VaultError::Io { path, source })
     }
 
     pub fn cleanup_stale_temps(&self) -> Result<(), VaultError> {
@@ -180,10 +165,7 @@ fn cleanup_dir(path: &Path) -> Result<(), VaultError> {
         let item_path = item.path();
         if item_path.is_dir() {
             cleanup_dir(&item_path)?;
-        } else if item_path
-            .extension()
-            .is_some_and(|extension| extension == "mdtemp")
-        {
+        } else if is_stale_temp(&item_path) {
             fs::remove_file(&item_path).map_err(|source| VaultError::Io {
                 path: item_path,
                 source,
@@ -191,6 +173,16 @@ fn cleanup_dir(path: &Path) -> Result<(), VaultError> {
         }
     }
     Ok(())
+}
+
+fn is_stale_temp(path: &Path) -> bool {
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+        return false;
+    };
+
+    path.extension()
+        .is_some_and(|extension| extension == "mdtemp")
+        || (name.starts_with('.') && name.contains(".md.tmp-"))
 }
 
 #[cfg(test)]
@@ -223,11 +215,12 @@ mod tests {
         fs::write(vault.config_path(), config()).unwrap();
         let first = NaiveDate::from_ymd_opt(2026, 12, 13).unwrap();
         vault.save_day(first, &entry("2026-12-13", "8")).unwrap();
+        vault.save_day(first, &entry("2026-12-13", "9")).unwrap();
         vault
             .save_day(first.succ_opt().unwrap(), &entry("2026-12-14", "6"))
             .unwrap();
 
-        assert_eq!(vault.load_day(first).unwrap().unwrap().1, Some(8.0));
+        assert_eq!(vault.load_day(first).unwrap().unwrap().1, Some(9.0));
         assert_eq!(
             vault
                 .aggregate(first, first + Duration::days(2))
@@ -239,9 +232,44 @@ mod tests {
     }
 
     #[test]
+    fn concurrent_saves_leave_a_complete_entry() {
+        use std::sync::{Arc, Barrier};
+        use std::thread;
+
+        let directory = tempfile::tempdir().unwrap();
+        let vault = Vault::new(directory.path());
+        fs::create_dir_all(vault.config_path().parent().unwrap()).unwrap();
+        fs::write(vault.config_path(), config()).unwrap();
+        let date = NaiveDate::from_ymd_opt(2026, 12, 13).unwrap();
+        let barrier = Arc::new(Barrier::new(2));
+
+        let first_vault = vault.clone();
+        let first_barrier = Arc::clone(&barrier);
+        let first = thread::spawn(move || {
+            first_barrier.wait();
+            first_vault.save_day(date, &entry("2026-12-13", "8"))
+        });
+
+        let second_vault = vault.clone();
+        let second_barrier = Arc::clone(&barrier);
+        let second = thread::spawn(move || {
+            second_barrier.wait();
+            second_vault.save_day(date, &entry("2026-12-13", "9"))
+        });
+
+        first.join().unwrap().unwrap();
+        second.join().unwrap().unwrap();
+
+        let overall = vault.load_day(date).unwrap().unwrap().1;
+        assert!(matches!(overall, Some(8.0) | Some(9.0)));
+    }
+
+    #[test]
     fn removes_stale_temp_files() {
         let directory = tempfile::tempdir().unwrap();
-        let temp = directory.path().join("entries/2026/12/2026-12-13.mdtemp");
+        let temp = directory
+            .path()
+            .join("entries/2026/12/.2026-12-13.md.tmp-123-456-0");
         fs::create_dir_all(temp.parent().unwrap()).unwrap();
         fs::write(&temp, "stale").unwrap();
         Vault::new(directory.path()).cleanup_stale_temps().unwrap();

@@ -83,6 +83,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "atomic-replace"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9f95def169280b459bf0842e0022a5478d18c6eeb97bd60cf921f19e91d759a0"
+
+[[package]]
 name = "atomic-waker"
 version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1168,6 +1174,7 @@ dependencies = [
 name = "haid-vault"
 version = "0.1.0"
 dependencies = [
+ "atomic-replace",
  "chrono",
  "haid-core",
  "serde_json",
