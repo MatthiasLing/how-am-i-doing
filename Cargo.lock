@@ -1161,6 +1161,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "haid"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "haid-vault",
+]
+
+[[package]]
 name = "haid-core"
 version = "0.1.0"
 dependencies = [
