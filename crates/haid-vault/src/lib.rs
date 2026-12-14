@@ -1,0 +1,250 @@
+//! Filesystem operations for a How Am I Doing vault.
+
+use chrono::{Duration, NaiveDate};
+use haid_core::{parse_entry, Config, Entry, EntryParseError, ValidationError};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+};
+use thiserror::Error;
+
+const CONFIG_PATH: [&str; 2] = [".haid", "config.json"];
+
+#[derive(Debug, Error)]
+pub enum VaultError {
+    #[error("could not access {path}: {source}")]
+    Io { path: PathBuf, source: io::Error },
+    #[error("invalid config: {0}")]
+    Config(#[from] serde_json::Error),
+    #[error("invalid config values: {0}")]
+    Validation(#[from] ValidationError),
+    #[error("could not parse entry {path}: {source}")]
+    Entry {
+        path: PathBuf,
+        source: EntryParseError,
+    },
+    #[error("entry date {expected} does not match its path")]
+    DateMismatch { expected: NaiveDate, path: PathBuf },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DaySummary {
+    pub date: NaiveDate,
+    pub overall: Option<f64>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Vault {
+    root: PathBuf,
+}
+
+impl Vault {
+    pub fn new(root: impl Into<PathBuf>) -> Self {
+        Self { root: root.into() }
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    pub fn config_path(&self) -> PathBuf {
+        self.root.join(CONFIG_PATH[0]).join(CONFIG_PATH[1])
+    }
+
+    pub fn entry_path(&self, date: NaiveDate) -> PathBuf {
+        self.root
+            .join("entries")
+            .join(date.format("%Y").to_string())
+            .join(date.format("%m").to_string())
+            .join(format!("{date}.md"))
+    }
+
+    pub fn load_config(&self) -> Result<Config, VaultError> {
+        let path = self.config_path();
+        let source = read_file(&path)?;
+        let config: Config = serde_json::from_str(&source)?;
+        config.validate()?;
+        Ok(config)
+    }
+
+    pub fn load_day(&self, date: NaiveDate) -> Result<Option<(Entry, Option<f64>)>, VaultError> {
+        let path = self.entry_path(date);
+        if !path.exists() {
+            return Ok(None);
+        }
+
+        let source = read_file(&path)?;
+        let config = self.load_config()?;
+        let entry = parse_entry(&source, &config).map_err(|source| VaultError::Entry {
+            path: path.clone(),
+            source,
+        })?;
+        let actual_date =
+            NaiveDate::parse_from_str(&entry.data.date, "%Y-%m-%d").map_err(|_| {
+                VaultError::DateMismatch {
+                    expected: date,
+                    path: path.clone(),
+                }
+            })?;
+        if actual_date != date {
+            return Err(VaultError::DateMismatch {
+                expected: date,
+                path,
+            });
+        }
+
+        let overall = entry.data.overall_score(&config)?;
+        Ok(Some((entry, overall)))
+    }
+
+    pub fn save_day(&self, date: NaiveDate, source: &str) -> Result<(), VaultError> {
+        let path = self.entry_path(date);
+        let config = self.load_config()?;
+        let entry = parse_entry(source, &config).map_err(|source| VaultError::Entry {
+            path: path.clone(),
+            source,
+        })?;
+        if entry.data.date != date.to_string() {
+            return Err(VaultError::DateMismatch {
+                expected: date,
+                path,
+            });
+        }
+
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|source| VaultError::Io {
+                path: parent.to_owned(),
+                source,
+            })?;
+        }
+        let temp_path = path.with_extension("mdtemp");
+        fs::write(&temp_path, source).map_err(|source| VaultError::Io {
+            path: temp_path.clone(),
+            source,
+        })?;
+        let file = fs::OpenOptions::new()
+            .write(true)
+            .open(&temp_path)
+            .map_err(|source| VaultError::Io {
+                path: temp_path.clone(),
+                source,
+            })?;
+        file.sync_all().map_err(|source| VaultError::Io {
+            path: temp_path.clone(),
+            source,
+        })?;
+        fs::rename(&temp_path, &path).map_err(|source| VaultError::Io { path, source })
+    }
+
+    pub fn cleanup_stale_temps(&self) -> Result<(), VaultError> {
+        let entries = self.root.join("entries");
+        if !entries.exists() {
+            return Ok(());
+        }
+        cleanup_dir(&entries)
+    }
+
+    pub fn aggregate(
+        &self,
+        start: NaiveDate,
+        end: NaiveDate,
+    ) -> Result<Vec<DaySummary>, VaultError> {
+        let mut summaries = Vec::new();
+        let mut date = start;
+        while date <= end {
+            if let Some((_, overall)) = self.load_day(date)? {
+                summaries.push(DaySummary { date, overall });
+            }
+            date += Duration::days(1);
+        }
+        Ok(summaries)
+    }
+}
+
+fn read_file(path: &Path) -> Result<String, VaultError> {
+    fs::read_to_string(path).map_err(|source| VaultError::Io {
+        path: path.to_owned(),
+        source,
+    })
+}
+
+fn cleanup_dir(path: &Path) -> Result<(), VaultError> {
+    for item in fs::read_dir(path).map_err(|source| VaultError::Io {
+        path: path.to_owned(),
+        source,
+    })? {
+        let item = item.map_err(|source| VaultError::Io {
+            path: path.to_owned(),
+            source,
+        })?;
+        let item_path = item.path();
+        if item_path.is_dir() {
+            cleanup_dir(&item_path)?;
+        } else if item_path
+            .extension()
+            .is_some_and(|extension| extension == "mdtemp")
+        {
+            fs::remove_file(&item_path).map_err(|source| VaultError::Io {
+                path: item_path,
+                source,
+            })?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    fn config() -> &'static str {
+        r#"{"schemaVersion":0,"categories":[{"key":"health","displayName":"Health","type":"numeric","range":[0,10],"step":0.5}],"tags":[]}"#
+    }
+
+    fn entry(date: &str, score: &str) -> String {
+        format!("---\nschemaVersion: 0\ndate: \"{date}\"\nscores:\n  health: {score}\n---\nBody\n")
+    }
+
+    #[test]
+    fn keys_entries_by_year_and_month() {
+        let vault = Vault::new("/tmp/haid");
+        assert_eq!(
+            vault.entry_path(NaiveDate::from_ymd_opt(2026, 12, 13).unwrap()),
+            PathBuf::from("/tmp/haid/entries/2026/12/2026-12-13.md")
+        );
+    }
+
+    #[test]
+    fn saves_loads_and_aggregates_entries() {
+        let directory = tempfile::tempdir().unwrap();
+        let vault = Vault::new(directory.path());
+        fs::create_dir_all(vault.config_path().parent().unwrap()).unwrap();
+        fs::write(vault.config_path(), config()).unwrap();
+        let first = NaiveDate::from_ymd_opt(2026, 12, 13).unwrap();
+        vault.save_day(first, &entry("2026-12-13", "8")).unwrap();
+        vault
+            .save_day(first.succ_opt().unwrap(), &entry("2026-12-14", "6"))
+            .unwrap();
+
+        assert_eq!(vault.load_day(first).unwrap().unwrap().1, Some(8.0));
+        assert_eq!(
+            vault
+                .aggregate(first, first + Duration::days(2))
+                .unwrap()
+                .len(),
+            2
+        );
+        assert!(vault.load_day(first + Duration::days(2)).unwrap().is_none());
+    }
+
+    #[test]
+    fn removes_stale_temp_files() {
+        let directory = tempfile::tempdir().unwrap();
+        let temp = directory.path().join("entries/2026/12/2026-12-13.mdtemp");
+        fs::create_dir_all(temp.parent().unwrap()).unwrap();
+        fs::write(&temp, "stale").unwrap();
+        Vault::new(directory.path()).cleanup_stale_temps().unwrap();
+        assert!(!temp.exists());
+    }
+}

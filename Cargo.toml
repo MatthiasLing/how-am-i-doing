@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/haid-core", "src-tauri"]
+members = ["crates/haid-core", "crates/haid-vault", "src-tauri"]
 resolver = "2"
 
 [workspace.package]
