@@ -27,23 +27,18 @@ pub enum EntryParseError {
 }
 
 pub fn parse_entry(source: &str, config: &Config) -> Result<ParsedEntry, EntryParseError> {
-    let Some(frontmatter) = source.strip_prefix("---") else {
+    let Some(source) = source
+        .strip_prefix("---\n")
+        .or_else(|| source.strip_prefix("---\r\n"))
+    else {
         return Err(EntryParseError::MissingFrontmatter);
     };
-    let Some(separator) = frontmatter.find("\n---") else {
+    let Some((yaml, body)) = source
+        .split_once("\n---\n")
+        .or_else(|| source.split_once("\r\n---\r\n"))
+    else {
         return Err(EntryParseError::MissingFrontmatter);
     };
-
-    let yaml = frontmatter
-        .strip_prefix('\n')
-        .unwrap_or(frontmatter)
-        .get(..separator.saturating_sub(1))
-        .unwrap_or_default();
-    let body_start = separator + "\n---".len();
-    let body = frontmatter
-        .get(body_start..)
-        .and_then(|body| body.strip_prefix('\n'))
-        .unwrap_or_default();
     let day: Day = serde_yaml::from_str(yaml)?;
     day.validate(config)?;
 

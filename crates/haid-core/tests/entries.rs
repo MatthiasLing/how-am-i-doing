@@ -95,3 +95,21 @@ fn markdown_body_is_preserved() {
     assert!(entry.body.contains("**editor schema**"));
     assert!(entry.body.contains("[Sam](https://example.com)"));
 }
+
+#[test]
+fn crlf_markdown_body_is_preserved() {
+    let source = include_str!("fixtures/entries/2026/12/2026-12-13.md").replace('\n', "\r\n");
+    let entry = parse_entry(&source, &config()).expect("CRLF entry should parse");
+
+    assert!(entry.body.contains("**editor schema**"));
+}
+
+#[test]
+fn near_match_frontmatter_delimiter_is_rejected() {
+    let source = "---\nschemaVersion: 0\ndate: '2026-12-13'\nscores: {}\n---extra\nbody";
+
+    assert!(matches!(
+        parse_entry(source, &config()),
+        Err(haid_core::EntryParseError::MissingFrontmatter)
+    ));
+}
