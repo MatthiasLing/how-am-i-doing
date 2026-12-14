@@ -8,6 +8,51 @@ use thiserror::Error;
 
 pub const CURRENT_SCHEMA_VERSION: u32 = 0;
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParsedEntry {
+    pub day: Day,
+    pub body: String,
+}
+
+#[derive(Debug, Error)]
+pub enum EntryParseError {
+    #[error("entry is missing YAML front matter")]
+    MissingFrontmatter,
+
+    #[error("invalid YAML front matter: {0}")]
+    Yaml(#[from] serde_yaml::Error),
+
+    #[error("invalid entry: {0}")]
+    Validation(#[from] ValidationError),
+}
+
+pub fn parse_entry(source: &str, config: &Config) -> Result<ParsedEntry, EntryParseError> {
+    let Some(frontmatter) = source.strip_prefix("---") else {
+        return Err(EntryParseError::MissingFrontmatter);
+    };
+    let Some(separator) = frontmatter.find("\n---") else {
+        return Err(EntryParseError::MissingFrontmatter);
+    };
+
+    let yaml = frontmatter
+        .strip_prefix('\n')
+        .unwrap_or(frontmatter)
+        .get(..separator.saturating_sub(1))
+        .unwrap_or_default();
+    let body_start = separator + "\n---".len();
+    let body = frontmatter
+        .get(body_start..)
+        .and_then(|body| body.strip_prefix('\n'))
+        .unwrap_or_default();
+    let day: Day = serde_yaml::from_str(yaml)?;
+    day.validate(config)?;
+
+    Ok(ParsedEntry {
+        day,
+        body: body.to_owned(),
+    })
+}
+
 /// The configured kind of a category.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
