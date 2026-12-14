@@ -1,0 +1,15 @@
+[package]
+name = "haid-vault"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+atomic-replace = "0.1"
+chrono = "0.4"
+haid-core = { path = "../haid-core" }
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"
