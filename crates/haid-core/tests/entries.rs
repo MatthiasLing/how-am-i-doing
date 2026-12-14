@@ -43,10 +43,10 @@ fn zero_and_null_are_preserved_in_entry_fixture() {
     .expect("fixture should contain valid YAML front matter");
 
     assert_eq!(
-        entry.day.scores.get("overall"),
+        entry.entry_data.scores.get("overall"),
         Some(&Some(FieldValue::Numeric(0.0)))
     );
-    assert_eq!(entry.day.scores.get("health"), Some(&None));
+    assert_eq!(entry.entry_data.scores.get("health"), Some(&None));
 }
 
 #[test]

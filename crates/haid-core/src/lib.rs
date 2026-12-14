@@ -9,8 +9,8 @@ use thiserror::Error;
 pub const CURRENT_SCHEMA_VERSION: u32 = 0;
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ParsedEntry {
-    pub day: Day,
+pub struct Entry {
+    pub entry_data: Day,
     pub body: String,
 }
 
@@ -26,7 +26,7 @@ pub enum EntryParseError {
     Validation(#[from] ValidationError),
 }
 
-pub fn parse_entry(source: &str, config: &Config) -> Result<ParsedEntry, EntryParseError> {
+pub fn parse_entry(source: &str, config: &Config) -> Result<Entry, EntryParseError> {
     let Some(source) = source
         .strip_prefix("---\n")
         .or_else(|| source.strip_prefix("---\r\n"))
@@ -42,8 +42,8 @@ pub fn parse_entry(source: &str, config: &Config) -> Result<ParsedEntry, EntryPa
     let day: Day = serde_yaml::from_str(yaml)?;
     day.validate(config)?;
 
-    Ok(ParsedEntry {
-        day,
+    Ok(Entry {
+        entry_data: day,
         body: body.to_owned(),
     })
 }
