@@ -1,6 +1,7 @@
 import { useState } from "react";
 import SettingsDialog from "./components/SettingsDialog";
-import { initialCategories, type Category } from "./categories";
+import type { Category } from "./categories";
+import { initialCategories } from "./dev";
 import MonthView from "./views/MonthView";
 import YearView from "./views/YearView";
 

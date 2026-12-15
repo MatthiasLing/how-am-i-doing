@@ -17,36 +17,6 @@ export type Category =
       initialValue: boolean;
     };
 
-export const initialCategories: Category[] = [
-  {
-    key: "health",
-    name: "Health",
-    description: "Physical and mental wellbeing",
-    type: "numeric",
-    min: 0,
-    max: 10,
-    step: 1,
-    initialValue: 7,
-  },
-  {
-    key: "work",
-    name: "Work",
-    description: "How work is going",
-    type: "numeric",
-    min: 0,
-    max: 10,
-    step: 1,
-    initialValue: 5,
-  },
-  {
-    key: "called-family",
-    name: "Called family",
-    description: "Did you call family today?",
-    type: "boolean",
-    initialValue: true,
-  },
-];
-
 export function numericValues(category: Extract<Category, { type: "numeric" }>): number[] {
   const decimals = (value: number) => {
     const text = String(value);

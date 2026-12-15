@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type ChangeEvent, type FormEvent, type MouseEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import type { Category } from "../categories";
 
@@ -10,6 +10,7 @@ type SettingsDialogProps = {
 type InputType = "boolean" | "numeric";
 
 type SettingsSection = "categories";
+type NumericInputValue = number | "";
 
 const settingsSections: { id: SettingsSection; label: string }[] = [
   { id: "categories", label: "Categories" },
@@ -38,28 +39,46 @@ function describeInput(category: Category) {
   return `${category.min} to ${category.max}, increment ${category.step}`;
 }
 
+function numericInputValue(event: ChangeEvent<HTMLInputElement>): NumericInputValue {
+  return event.target.value === "" || Number.isNaN(event.target.valueAsNumber)
+    ? ""
+    : event.target.valueAsNumber;
+}
+
 export default function SettingsDialog({ categories, onAddCategory }: SettingsDialogProps) {
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState<SettingsSection>("categories");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [inputType, setInputType] = useState<InputType>("numeric");
-  const [min, setMin] = useState("0");
-  const [max, setMax] = useState("10");
-  const [step, setStep] = useState("1");
+  const [min, setMin] = useState<NumericInputValue>(0);
+  const [max, setMax] = useState<NumericInputValue>(10);
+  const [step, setStep] = useState<NumericInputValue>(1);
   const [error, setError] = useState("");
 
-  function resetForm() {
+  const resetForm = useCallback(() => {
     setName("");
     setDescription("");
     setInputType("numeric");
-    setMin("0");
-    setMax("10");
-    setStep("1");
+    setMin(0);
+    setMax(10);
+    setStep(1);
     setError("");
-  }
+  }, []);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const handleSectionChange = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+    if (event.currentTarget.dataset.section === "categories") setSection("categories");
+  }, []);
+  const handleNameChange = useCallback((event: ChangeEvent<HTMLInputElement>) => setName(event.target.value), []);
+  const handleDescriptionChange = useCallback((event: ChangeEvent<HTMLTextAreaElement>) => setDescription(event.target.value), []);
+  const handleInputTypeChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    setInputType(event.target.value as InputType);
+  }, []);
+  const handleMinChange = useCallback((event: ChangeEvent<HTMLInputElement>) => setMin(numericInputValue(event)), []);
+  const handleMaxChange = useCallback((event: ChangeEvent<HTMLInputElement>) => setMax(numericInputValue(event)), []);
+  const handleStepChange = useCallback((event: ChangeEvent<HTMLInputElement>) => setStep(numericInputValue(event)), []);
+
+  const handleSubmit = useCallback((event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const trimmedName = name.trim();
@@ -80,9 +99,9 @@ export default function SettingsDialog({ categories, onAddCategory }: SettingsDi
         initialValue: false,
       });
     } else {
-      const minValue = Number(min);
-      const maxValue = Number(max);
-      const stepValue = Number(step);
+      const minValue = min === "" ? NaN : min;
+      const maxValue = max === "" ? NaN : max;
+      const stepValue = step === "" ? NaN : step;
 
       if (!Number.isFinite(minValue) || !Number.isFinite(maxValue)) {
         setError("Minimum and maximum must be numbers.");
@@ -114,7 +133,7 @@ export default function SettingsDialog({ categories, onAddCategory }: SettingsDi
     }
 
     resetForm();
-  }
+  }, [categories, description, inputType, max, min, name, onAddCategory, resetForm, step]);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -142,7 +161,8 @@ export default function SettingsDialog({ categories, onAddCategory }: SettingsDi
                     aria-current={section === item.id ? "page" : undefined}
                     className={section === item.id ? "settings-nav-button active" : "settings-nav-button"}
                     key={item.id}
-                    onClick={() => setSection(item.id)}
+                    data-section={item.id}
+                    onClick={handleSectionChange}
                     type="button"
                   >
                     {item.label}
@@ -162,7 +182,7 @@ export default function SettingsDialog({ categories, onAddCategory }: SettingsDi
                       <label className="settings-field">
                         <span>Name</span>
                         <input
-                          onChange={(event) => setName(event.target.value)}
+                          onChange={handleNameChange}
                           placeholder="e.g. Sleep"
                           value={name}
                         />
@@ -170,7 +190,7 @@ export default function SettingsDialog({ categories, onAddCategory }: SettingsDi
                       <label className="settings-field">
                         <span>Description</span>
                         <textarea
-                          onChange={(event) => setDescription(event.target.value)}
+                          onChange={handleDescriptionChange}
                           placeholder="What does this category track?"
                           rows={2}
                           value={description}
@@ -184,7 +204,7 @@ export default function SettingsDialog({ categories, onAddCategory }: SettingsDi
                             <input
                               checked={inputType === "boolean"}
                               name="input-type"
-                              onChange={() => setInputType("boolean")}
+                              onChange={handleInputTypeChange}
                               type="radio"
                               value="boolean"
                             />
@@ -194,7 +214,7 @@ export default function SettingsDialog({ categories, onAddCategory }: SettingsDi
                             <input
                               checked={inputType === "numeric"}
                               name="input-type"
-                              onChange={() => setInputType("numeric")}
+                              onChange={handleInputTypeChange}
                               type="radio"
                               value="numeric"
                             />
@@ -210,7 +230,7 @@ export default function SettingsDialog({ categories, onAddCategory }: SettingsDi
                             <input
                               inputMode="decimal"
                               min="0"
-                              onChange={(event) => setMin(event.target.value)}
+                              onChange={handleMinChange}
                               type="number"
                               value={min}
                             />
@@ -220,7 +240,7 @@ export default function SettingsDialog({ categories, onAddCategory }: SettingsDi
                             <input
                               inputMode="decimal"
                               min="0"
-                              onChange={(event) => setMax(event.target.value)}
+                              onChange={handleMaxChange}
                               type="number"
                               value={max}
                             />
@@ -230,7 +250,7 @@ export default function SettingsDialog({ categories, onAddCategory }: SettingsDi
                             <input
                               inputMode="decimal"
                               min="0"
-                              onChange={(event) => setStep(event.target.value)}
+                              onChange={handleStepChange}
                               type="number"
                               value={step}
                             />
