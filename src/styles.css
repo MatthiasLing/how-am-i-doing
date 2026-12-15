@@ -32,12 +32,22 @@ button:hover {
 }
 
 .app-shell {
-  width: min(100% - 3rem, 760px);
+  display: flex;
+  flex-direction: column;
+  width: min(100% - 3rem, 1400px);
+  min-height: calc(100vh - 5rem);
   margin: 0 auto;
-  padding: 6rem 0;
+  padding: 2.5rem 0;
 }
 
-.eyebrow,
+.app-header,
+.view-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
 .date-label {
   margin: 0;
   color: #68806f;
@@ -45,6 +55,14 @@ button:hover {
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+.period-label {
+  margin: 0;
+  color: #24302b;
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
 }
 
 h1,
@@ -60,17 +78,31 @@ h1 {
   letter-spacing: -0.06em;
 }
 
-.intro {
-  margin-bottom: 3rem;
-  color: #657169;
-  font-size: 1.15rem;
+.view-switcher {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid #dbe4dc;
+  border-radius: 999px;
+  background: #ffffff;
 }
 
-.entry-card {
+.view-button {
+  padding: 0.6rem 1rem;
+  color: #68806f;
+  background: transparent;
+}
+
+.view-button:hover,
+.view-button.active {
+  color: #f8fbf7;
+  background: #35624e;
+}
+
+.view-panel {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
+  flex: 1;
+  flex-direction: column;
   padding: 1.5rem;
   border: 1px solid #dbe4dc;
   border-radius: 1.25rem;
@@ -78,19 +110,91 @@ h1 {
   box-shadow: 0 1rem 3rem rgb(42 64 51 / 8%);
 }
 
-.entry-card h2 {
+.view-heading {
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.app-header {
+  margin-bottom: 1.5rem;
+}
+
+.view-heading h2 {
   margin: 0.45rem 0 0;
   font-size: 1.35rem;
+}
+
+.month-layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+  gap: 1rem;
+  min-height: 0;
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 2rem;
+  border: 1px dashed #b7c9bb;
+  border-radius: 1rem;
+  color: #486653;
+  background: #f8fbf7;
+  text-align: center;
+}
+
+.placeholder span {
+  font-weight: 800;
+}
+
+.placeholder small {
+  max-width: 24rem;
+  color: #718278;
+}
+
+.placeholder-tall {
+  flex: 1;
+}
+
+.entry-placeholder {
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.entry-placeholder span,
+.entry-placeholder small {
+  width: 100%;
+}
+
+.entry-placeholder .date-label {
+  margin-bottom: auto;
+}
+
+@media (max-width: 680px) {
+  .app-header,
+  .view-heading {
+    flex-direction: column;
+  }
+
+  .month-layout {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 520px) {
   .app-shell {
     width: min(100% - 2rem, 760px);
-    padding: 3rem 0;
+    min-height: calc(100vh - 4rem);
+    padding: 2rem 0;
   }
 
-  .entry-card {
-    align-items: flex-start;
-    flex-direction: column;
+  .view-panel {
+    padding: 1rem;
   }
+
 }
