@@ -1,6 +1,16 @@
+import type { CSSProperties } from "react";
 import chroma from "chroma-js";
 
-const days = [
+type CalendarDay = {
+  day: number;
+  score?: number;
+};
+
+type ScoreStyle = CSSProperties & {
+  "--score-color"?: string;
+};
+
+const days: (CalendarDay | null)[] = [
   null, null, { day: 1 }, { day: 2 }, { day: 3 }, { day: 4 }, { day: 5 },
   { day: 6 }, { day: 7 }, { day: 8 }, { day: 9 }, { day: 10 }, { day: 11 }, { day: 12 },
   { day: 13, score: 0 }, { day: 14 }, { day: 15 },
@@ -36,12 +46,15 @@ export default function MonthView() {
               const hasScore = score !== undefined;
               const isToday = day === today;
               const className = `calendar-day ${hasScore ? "has-score" : "unscored"}${isToday ? " today" : ""}`;
+              const style: ScoreStyle | undefined = hasScore
+                ? { "--score-color": scoreScale(score / maxScore).hex() }
+                : undefined;
 
               return (
                 <button
                   className={className}
                   key={day}
-                  style={hasScore ? { "--score-color": scoreScale(score / maxScore).hex() } : undefined}
+                  style={style}
                   type="button"
                   aria-current={isToday ? "date" : undefined}
                   aria-label={`December ${day}${score === undefined ? ", no score" : `, score ${score}`}`}

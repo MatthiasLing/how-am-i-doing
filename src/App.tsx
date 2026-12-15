@@ -3,7 +3,7 @@ import MonthView from "./views/MonthView";
 import YearView from "./views/YearView";
 
 export default function App() {
-  const [view, setView] = useState("month");
+  const [view, setView] = useState<"month" | "year">("month");
 
   return (
     <main className="app-shell">
