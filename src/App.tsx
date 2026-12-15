@@ -2,8 +2,10 @@ import { useState } from "react";
 import MonthView from "./views/MonthView";
 import YearView from "./views/YearView";
 
+type View = "month" | "year";
+
 export default function App() {
-  const [view, setView] = useState("month");
+  const [view, setView] = useState<View>("month");
 
   return (
     <main className="app-shell">
