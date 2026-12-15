@@ -1,10 +1,13 @@
-import { useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import chroma from "chroma-js";
 import { numericValues, type Category } from "../categories";
 
 type ScoreStyle = CSSProperties & {
   "--score-color"?: string;
 };
+
+type CategoryValue = number | boolean;
+type CategoryValueChange = (key: string, value: CategoryValue) => void;
 
 const scoreColors = ["#f17e7e", "#f4e7b9", "#407755"];
 const scoreScale = chroma.scale(scoreColors).mode("lch");
@@ -16,9 +19,18 @@ function CategoryEntry({
   onChange,
 }: {
   category: Category;
-  value: number | boolean;
-  onChange: (value: number | boolean) => void;
+  value: CategoryValue;
+  onChange: CategoryValueChange;
 }) {
+  const values = useMemo(
+    () => category.type === "numeric" ? numericValues(category) : [],
+    [category],
+  );
+  const handleChange = useCallback(
+    (value: CategoryValue) => onChange(category.key, value),
+    [category.key, onChange],
+  );
+
   return (
     <div className="category-entry">
       <div className="category-heading">
@@ -31,7 +43,7 @@ function CategoryEntry({
 
       {category.type === "numeric" ? (
         <div className="score-options" aria-label={`${category.name} score`} role="radiogroup">
-          {numericValues(category).map((score) => {
+          {values.map((score) => {
             const progress = category.max === category.min
               ? 0
               : (score - category.min) / (category.max - category.min);
@@ -42,7 +54,7 @@ function CategoryEntry({
                 aria-label={`${category.name}, score ${score}`}
                 className={value === score ? "score-option selected" : "score-option"}
                 key={score}
-                onClick={() => onChange(score)}
+                onClick={() => handleChange(score)}
                 role="radio"
                 style={{ "--score-color": scoreScale(progress).hex() } as ScoreStyle}
                 type="button"
@@ -59,7 +71,7 @@ function CategoryEntry({
               aria-checked={value === selectedValue}
               className={value === selectedValue ? "boolean-option selected" : "boolean-option"}
               key={String(selectedValue)}
-              onClick={() => onChange(selectedValue)}
+              onClick={() => handleChange(selectedValue)}
               role="radio"
               type="button"
             >
@@ -72,10 +84,19 @@ function CategoryEntry({
   );
 }
 
-export default function DailyEntryPanel({ categories }: { categories: Category[] }) {
-  const [categoryValues, setCategoryValues] = useState<Record<string, number | boolean>>(
+function useCategoryValues(categories: Category[]) {
+  const [values, setValues] = useState<Record<string, CategoryValue>>(
     () => Object.fromEntries(categories.map((category) => [category.key, category.initialValue])),
   );
+  const setCategoryValue = useCallback<CategoryValueChange>((key, value) => {
+    setValues((current) => ({ ...current, [key]: value }));
+  }, []);
+
+  return { values, setCategoryValue };
+}
+
+export default function DailyEntryPanel({ categories }: { categories: Category[] }) {
+  const { values, setCategoryValue } = useCategoryValues(categories);
 
   if (!showDevData) {
     return (
@@ -95,8 +116,8 @@ export default function DailyEntryPanel({ categories }: { categories: Category[]
           <CategoryEntry
             category={category}
             key={category.key}
-            onChange={(value) => setCategoryValues((current) => ({ ...current, [category.key]: value }))}
-            value={categoryValues[category.key] ?? category.initialValue}
+            onChange={setCategoryValue}
+            value={values[category.key] ?? category.initialValue}
           />
         ))}
       </div>
