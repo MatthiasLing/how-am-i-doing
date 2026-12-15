@@ -5,7 +5,7 @@ use haid_core::{
 fn config() -> Config {
     Config {
         schema_version: 0,
-        categories: ["overall", "health", "relationship", "social", "work"]
+        categories: ["health", "relationship", "social", "work"]
             .into_iter()
             .map(|key| CategoryDefinition {
                 key: key.into(),
@@ -24,9 +24,9 @@ fn config() -> Config {
 fn valid_entry_fixtures_parse_and_validate() {
     let config = config();
     let fixtures = [
-        include_str!("fixtures/entries/2026/11/2026-11-29.md"),
-        include_str!("fixtures/entries/2026/12/2026-12-13.md"),
-        include_str!("fixtures/entries/2026/12/2026-12-16.md"),
+        include_str!("../../../test/test-data/entries/2026/11/2026-11-29.md"),
+        include_str!("../../../test/test-data/entries/2026/12/2026-12-13.md"),
+        include_str!("../../../test/test-data/entries/2026/12/2026-12-16.md"),
     ];
 
     for fixture in fixtures {
@@ -37,22 +37,22 @@ fn valid_entry_fixtures_parse_and_validate() {
 #[test]
 fn zero_and_null_are_preserved_in_entry_fixture() {
     let entry = parse_entry(
-        include_str!("fixtures/entries/2026/12/2026-12-16.md"),
+        include_str!("../../../test/test-data/entries/2026/12/2026-12-16.md"),
         &config(),
     )
     .expect("fixture should contain valid YAML front matter");
 
     assert_eq!(
-        entry.data.scores.get("overall"),
+        entry.data.scores.get("health"),
         Some(&Some(FieldValue::Numeric(0.0)))
     );
-    assert_eq!(entry.data.scores.get("health"), Some(&None));
+    assert_eq!(entry.data.scores.get("relationship"), Some(&None));
 }
 
 #[test]
 fn unknown_category_fixture_fails_validation() {
     let result = parse_entry(
-        include_str!("fixtures/entries/2026/12/2026-12-17.md"),
+        include_str!("../../../test/test-data/entries/2026/12/2026-12-17.md"),
         &config(),
     );
 
@@ -67,7 +67,7 @@ fn unknown_category_fixture_fails_validation() {
 #[test]
 fn malformed_score_fixture_fails_to_parse() {
     let result = parse_entry(
-        include_str!("fixtures/entries/2026/12/2026-12-18.md"),
+        include_str!("../../../test/test-data/entries/2026/12/2026-12-18.md"),
         &config(),
     );
 
@@ -77,7 +77,7 @@ fn malformed_score_fixture_fails_to_parse() {
 #[test]
 fn missing_schema_version_fixture_fails_to_parse() {
     let result = parse_entry(
-        include_str!("fixtures/entries/2026/12/2026-12-19.md"),
+        include_str!("../../../test/test-data/entries/2026/12/2026-12-19.md"),
         &config(),
     );
 
@@ -87,7 +87,7 @@ fn missing_schema_version_fixture_fails_to_parse() {
 #[test]
 fn markdown_body_is_preserved() {
     let entry = parse_entry(
-        include_str!("fixtures/entries/2026/12/2026-12-13.md"),
+        include_str!("../../../test/test-data/entries/2026/12/2026-12-13.md"),
         &config(),
     )
     .expect("fixture should contain valid YAML front matter");
@@ -98,7 +98,8 @@ fn markdown_body_is_preserved() {
 
 #[test]
 fn crlf_markdown_body_is_preserved() {
-    let source = include_str!("fixtures/entries/2026/12/2026-12-13.md").replace('\n', "\r\n");
+    let source =
+        include_str!("../../../test/test-data/entries/2026/12/2026-12-13.md").replace('\n', "\r\n");
     let entry = parse_entry(&source, &config()).expect("CRLF entry should parse");
 
     assert!(entry.body.contains("**editor schema**"));
