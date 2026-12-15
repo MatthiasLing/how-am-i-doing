@@ -67,6 +67,12 @@ button:not(.calendar-day):hover {
   gap: 1.5rem;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .date-label {
   margin: 0;
   color: var(--color-muted);
@@ -117,6 +123,78 @@ h1 {
 .view-button.active {
   color: var(--color-on-accent);
   background: var(--color-accent);
+}
+
+.settings-button,
+.settings-close-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.settings-button {
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  background: var(--color-surface);
+}
+
+.settings-button:hover {
+  color: var(--color-on-accent);
+}
+
+.settings-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgb(36 48 43 / 28%);
+  z-index: 1;
+}
+
+.settings-dialog {
+  width: min(100%, 30rem);
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.settings-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.settings-heading {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: 1.35rem;
+}
+
+.settings-description {
+  margin: 1rem 0 0;
+  color: var(--color-muted);
+}
+
+.settings-close-button {
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-muted);
+  background: transparent;
+}
+
+.settings-close-button:hover {
+  color: var(--color-on-accent);
 }
 
 .view-panel {
