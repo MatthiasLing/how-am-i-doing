@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import chroma from "chroma-js";
 
 type CalendarDay = {
@@ -13,6 +13,12 @@ type ScoreStyle = CSSProperties & {
 type DevCategory =
   | { key: string; label: string; type: "numeric"; initialValue: number }
   | { key: string; label: string; type: "boolean"; initialValue: boolean };
+
+type CategoryValue = number | boolean;
+type CategoryEntryState = {
+  value: CategoryValue;
+  onChange: (value: CategoryValue) => void;
+};
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const scoreColors = ["#f17e7e", "#f4e7b9", "#407755"];
@@ -51,13 +57,12 @@ function buildCalendarDays(date: Date, includeScores: boolean): (CalendarDay | n
 
 function CategoryEntry({
   category,
-  value,
-  onChange,
+  entry,
 }: {
   category: DevCategory;
-  value: number | boolean;
-  onChange: (value: number | boolean) => void;
+  entry: CategoryEntryState;
 }) {
+  const { value, onChange } = entry;
   return (
     <div className="category-entry">
       <div className="category-heading">
@@ -102,10 +107,30 @@ function CategoryEntry({
   );
 }
 
-export default function MonthView() {
-  const [categoryValues, setCategoryValues] = useState<Record<string, number | boolean>>(
-    () => Object.fromEntries(devCategories.map((category) => [category.key, category.initialValue])),
+function useCategoryEntries(categories: DevCategory[]) {
+  const [values, setValues] = useState<Record<string, CategoryValue>>(
+    () => Object.fromEntries(categories.map((category) => [category.key, category.initialValue])),
   );
+  const setCategoryValue = useCallback((key: string, value: CategoryValue) => {
+    setValues((current) => ({ ...current, [key]: value }));
+  }, []);
+
+  return useMemo<Record<string, CategoryEntryState>>(
+    () => Object.fromEntries(
+      categories.map((category) => [
+        category.key,
+        {
+          value: values[category.key] ?? category.initialValue,
+          onChange: (value: CategoryValue) => setCategoryValue(category.key, value),
+        },
+      ]),
+    ),
+    [categories, setCategoryValue, values],
+  );
+}
+
+export default function MonthView() {
+  const categoryEntries = useCategoryEntries(devCategories);
   const monthLabel = new Intl.DateTimeFormat(undefined, {
     month: "long",
     year: "numeric",
@@ -163,9 +188,8 @@ export default function MonthView() {
               {devCategories.map((category) => (
                 <CategoryEntry
                   category={category}
+                  entry={categoryEntries[category.key]}
                   key={category.key}
-                  onChange={(value) => setCategoryValues((current) => ({ ...current, [category.key]: value }))}
-                  value={categoryValues[category.key]}
                 />
               ))}
             </div>
