@@ -1,0 +1,96 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: #24302b;
+  background: #f4f6f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.8rem 1.2rem;
+  color: #f8fbf7;
+  background: #35624e;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #294d3e;
+}
+
+.app-shell {
+  width: min(100% - 3rem, 760px);
+  margin: 0 auto;
+  padding: 6rem 0;
+}
+
+.eyebrow,
+.date-label {
+  margin: 0;
+  color: #68806f;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 0.75rem;
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  line-height: 0.98;
+  letter-spacing: -0.06em;
+}
+
+.intro {
+  margin-bottom: 3rem;
+  color: #657169;
+  font-size: 1.15rem;
+}
+
+.entry-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  border: 1px solid #dbe4dc;
+  border-radius: 1.25rem;
+  background: #ffffff;
+  box-shadow: 0 1rem 3rem rgb(42 64 51 / 8%);
+}
+
+.entry-card h2 {
+  margin: 0.45rem 0 0;
+  font-size: 1.35rem;
+}
+
+@media (max-width: 520px) {
+  .app-shell {
+    width: min(100% - 2rem, 760px);
+    padding: 3rem 0;
+  }
+
+  .entry-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
