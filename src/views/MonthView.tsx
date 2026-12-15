@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useMemo, type CSSProperties } from "react";
 import chroma from "chroma-js";
 
 type CalendarDay = {
@@ -10,31 +10,48 @@ type ScoreStyle = CSSProperties & {
   "--score-color"?: string;
 };
 
-const days: (CalendarDay | null)[] = [
-  null, null, { day: 1 }, { day: 2 }, { day: 3 }, { day: 4 }, { day: 5 },
-  { day: 6 }, { day: 7 }, { day: 8 }, { day: 9 }, { day: 10 }, { day: 11 }, { day: 12 },
-  { day: 13, score: 0 }, { day: 14 }, { day: 15 },
-  { day: 16, score: 2.5 },
-  { day: 17, score: 5 },
-  { day: 18, score: 7.5 },
-  { day: 19, score: 10 }, { day: 20 },
-  { day: 21 }, { day: 22 }, { day: 23 }, { day: 24 }, { day: 25 }, { day: 26 },
-  { day: 27 }, { day: 28 }, { day: 29 }, { day: 30 }, { day: 31 }, null, null,
-];
-
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const scoreScale = chroma.scale(["#f17e7e", "#f4e7b9", "#407755"]).mode("lch");
+const scoreColors = ["#f17e7e", "#f4e7b9", "#407755"];
+const scoreScale = chroma.scale(scoreColors).mode("lch");
 const maxScore = 10;
 const legendScores = [0, 2.5, 5, 7.5, maxScore];
-const today = 15;
+const currentDate = new Date();
+const showDevData = import.meta.env.DEV;
+
+function randomScore() {
+  return Number((Math.random() * maxScore).toFixed(1));
+}
+
+function buildCalendarDays(date: Date, includeScores: boolean): (CalendarDay | null)[] {
+  const firstWeekday = new Date(date.getFullYear(), date.getMonth(), 1).getDay();
+  const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+
+  return Array.from({ length: firstWeekday + daysInMonth }, (_, index) => {
+    if (index < firstWeekday) return null;
+
+    const day = index - firstWeekday + 1;
+    const hasScore = includeScores && Math.random() > 0.25;
+
+    return {
+      day,
+      score: hasScore ? randomScore() : undefined,
+    };
+  });
+}
 
 export default function MonthView() {
+  const monthLabel = new Intl.DateTimeFormat(undefined, {
+    month: "long",
+    year: "numeric",
+  }).format(currentDate);
+  const days = useMemo(() => buildCalendarDays(currentDate, showDevData), []);
+
   return (
     <section className="view-panel" aria-labelledby="month-heading">
-      <p className="period-label" id="month-heading">December 2026</p>
+      <p className="period-label" id="month-heading">{monthLabel}</p>
 
       <div className="month-layout">
-        <section className="calendar-card" aria-label="December 2026 calendar">
+        <section className="calendar-card" aria-label={`${monthLabel} calendar`}>
           <div className="weekday-row" aria-hidden="true">
             {weekdays.map((weekday) => <span key={weekday}>{weekday}</span>)}
           </div>
@@ -44,7 +61,7 @@ export default function MonthView() {
 
               const { day, score } = value;
               const hasScore = score !== undefined;
-              const isToday = day === today;
+              const isToday = day === currentDate.getDate();
               const className = `calendar-day ${hasScore ? "has-score" : "unscored"}${isToday ? " today" : ""}`;
               const style: ScoreStyle | undefined = hasScore
                 ? { "--score-color": scoreScale(score / maxScore).hex() }
@@ -57,10 +74,10 @@ export default function MonthView() {
                   style={style}
                   type="button"
                   aria-current={isToday ? "date" : undefined}
-                  aria-label={`December ${day}${score === undefined ? ", no score" : `, score ${score}`}`}
+                  aria-label={`${monthLabel}, ${day}${hasScore ? `, score ${score}` : ", no score"}`}
                 >
                   <span className="day-number" aria-hidden="true">{day}</span>
-                  {score !== undefined && <span className="day-score" aria-hidden="true">{score}</span>}
+                  {hasScore && <span className="day-score" aria-hidden="true">{score}</span>}
                 </button>
               );
             })}
