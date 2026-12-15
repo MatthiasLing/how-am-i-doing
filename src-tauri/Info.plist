@@ -3,6 +3,10 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>HAID?</string>
+	<string>how am i doing</string>
+	<key>CFBundleName</key>
+	<string>how am i doing</string>
+	<key>LSHasLocalizedDisplayName</key>
+	<true/>
 </dict>
 </plist>
