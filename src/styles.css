@@ -168,6 +168,7 @@ h1 {
   color: var(--color-text);
   background: var(--color-surface);
   box-shadow: var(--shadow-panel);
+  outline: none;
 }
 
 .settings-dialog-header {
