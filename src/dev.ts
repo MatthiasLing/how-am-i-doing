@@ -1,28 +1,41 @@
-import { useCallback, useMemo, useState } from "react";
+import type { Category } from "./categories";
 
 export type CalendarDay = {
   day: number;
   score?: number;
 };
 
-export type DevCategory =
-  | { key: string; label: string; type: "numeric"; initialValue: number }
-  | { key: string; label: string; type: "boolean"; initialValue: boolean };
-
-export type CategoryValue = number | boolean;
-export type CategoryEntryState = {
-  value: CategoryValue;
-  onChange: (value: CategoryValue) => void;
-};
-
 export const isDevMode = import.meta.env.DEV;
 export const devMaxScore = 10;
-export const devCategories: DevCategory[] = [
-  { key: "health", label: "Health", type: "numeric", initialValue: 7 },
-  { key: "work", label: "Work", type: "numeric", initialValue: 5 },
-  { key: "called-family", label: "Called family", type: "boolean", initialValue: true },
+export const initialCategories: Category[] = [
+  {
+    key: "health",
+    name: "Health",
+    description: "Physical and mental wellbeing",
+    type: "numeric",
+    min: 0,
+    max: 10,
+    step: 1,
+    initialValue: 7,
+  },
+  {
+    key: "work",
+    name: "Work",
+    description: "How work is going",
+    type: "numeric",
+    min: 0,
+    max: 10,
+    step: 1,
+    initialValue: 5,
+  },
+  {
+    key: "called-family",
+    name: "Called family",
+    description: "Did you call family today?",
+    type: "boolean",
+    initialValue: true,
+  },
 ];
-export const numericScores = Array.from({ length: devMaxScore + 1 }, (_, score) => score);
 
 function randomScore() {
   return Number((Math.random() * devMaxScore).toFixed(1));
@@ -43,26 +56,4 @@ export function buildCalendarDays(date: Date): (CalendarDay | null)[] {
       score: hasScore ? randomScore() : undefined,
     };
   });
-}
-
-export function useDevCategoryEntries(categories: DevCategory[]) {
-  const [values, setValues] = useState<Record<string, CategoryValue>>(
-    () => Object.fromEntries(categories.map((category) => [category.key, category.initialValue])),
-  );
-  const setCategoryValue = useCallback((key: string, value: CategoryValue) => {
-    setValues((current) => ({ ...current, [key]: value }));
-  }, []);
-
-  return useMemo<Record<string, CategoryEntryState>>(
-    () => Object.fromEntries(
-      categories.map((category) => [
-        category.key,
-        {
-          value: values[category.key] ?? category.initialValue,
-          onChange: (value: CategoryValue) => setCategoryValue(category.key, value),
-        },
-      ]),
-    ),
-    [categories, setCategoryValue, values],
-  );
 }

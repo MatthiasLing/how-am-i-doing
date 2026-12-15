@@ -1,15 +1,8 @@
 import { useMemo, type CSSProperties } from "react";
 import chroma from "chroma-js";
-import {
-  buildCalendarDays,
-  devCategories,
-  devMaxScore,
-  isDevMode,
-  numericScores,
-  useDevCategoryEntries,
-  type CategoryEntryState,
-  type DevCategory,
-} from "../dev";
+import type { Category } from "../categories";
+import DailyEntryPanel from "../components/DailyEntryPanel";
+import { buildCalendarDays, devMaxScore } from "../dev";
 
 type ScoreStyle = CSSProperties & {
   "--score-color"?: string;
@@ -21,60 +14,7 @@ const scoreScale = chroma.scale(scoreColors).mode("lch");
 const legendScores = [0, 2.5, 5, 7.5, devMaxScore];
 const currentDate = new Date();
 
-function CategoryEntry({
-  category,
-  entry,
-}: {
-  category: DevCategory;
-  entry: CategoryEntryState;
-}) {
-  const { value, onChange } = entry;
-  return (
-    <div className="category-entry">
-      <div className="category-heading">
-        <span>{category.label}</span>
-        <output>{category.type === "numeric" ? value : value ? "Yes" : "No"}</output>
-      </div>
-
-      {category.type === "numeric" ? (
-        <div className="score-options" aria-label={`${category.label} score`} role="radiogroup">
-          {numericScores.map((score) => (
-            <button
-              aria-checked={value === score}
-              aria-label={`${category.label}, score ${score}`}
-              className={value === score ? "score-option selected" : "score-option"}
-              key={score}
-              onClick={() => onChange(score)}
-              role="radio"
-                style={{ "--score-color": scoreScale(score / devMaxScore).hex() } as ScoreStyle}
-              type="button"
-            >
-              {score}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="boolean-options" aria-label={category.label} role="radiogroup">
-          {[true, false].map((selectedValue) => (
-            <button
-              aria-checked={value === selectedValue}
-              className={value === selectedValue ? "boolean-option selected" : "boolean-option"}
-              key={String(selectedValue)}
-              onClick={() => onChange(selectedValue)}
-              role="radio"
-              type="button"
-            >
-              {selectedValue ? "Yes" : "No"}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-export default function MonthView() {
-  const categoryEntries = useDevCategoryEntries(devCategories);
+export default function MonthView({ categories }: { categories: Category[] }) {
   const monthLabel = new Intl.DateTimeFormat(undefined, {
     month: "long",
     year: "numeric",
@@ -125,26 +65,7 @@ export default function MonthView() {
             </span>
           </div>
         </section>
-        {isDevMode ? (
-          <section className="entry-panel" aria-label="Daily entry">
-            <p className="date-label">Today</p>
-            <div className="category-list">
-              {devCategories.map((category) => (
-                <CategoryEntry
-                  category={category}
-                  entry={categoryEntries[category.key]}
-                  key={category.key}
-                />
-              ))}
-            </div>
-          </section>
-        ) : (
-          <section className="placeholder entry-placeholder" aria-label="Daily entry placeholder">
-            <p className="date-label">Today</p>
-            <span>Daily entry placeholder</span>
-            <small>Scores and the journal editor will live here.</small>
-          </section>
-        )}
+        <DailyEntryPanel categories={categories} />
       </div>
     </section>
   );
