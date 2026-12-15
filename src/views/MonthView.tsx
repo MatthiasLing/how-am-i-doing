@@ -1,10 +1,15 @@
 import { useMemo, type CSSProperties } from "react";
 import chroma from "chroma-js";
-
-type CalendarDay = {
-  day: number;
-  score?: number;
-};
+import {
+  buildCalendarDays,
+  devCategories,
+  devMaxScore,
+  isDevMode,
+  numericScores,
+  useDevCategoryEntries,
+  type CategoryEntryState,
+  type DevCategory,
+} from "../dev";
 
 type ScoreStyle = CSSProperties & {
   "--score-color"?: string;
@@ -13,38 +18,68 @@ type ScoreStyle = CSSProperties & {
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const scoreColors = ["#f17e7e", "#f4e7b9", "#407755"];
 const scoreScale = chroma.scale(scoreColors).mode("lch");
-const maxScore = 10;
-const legendScores = [0, 2.5, 5, 7.5, maxScore];
+const legendScores = [0, 2.5, 5, 7.5, devMaxScore];
 const currentDate = new Date();
-const showDevData = import.meta.env.DEV;
 
-function randomScore() {
-  return Number((Math.random() * maxScore).toFixed(1));
-}
+function CategoryEntry({
+  category,
+  entry,
+}: {
+  category: DevCategory;
+  entry: CategoryEntryState;
+}) {
+  const { value, onChange } = entry;
+  return (
+    <div className="category-entry">
+      <div className="category-heading">
+        <span>{category.label}</span>
+        <output>{category.type === "numeric" ? value : value ? "Yes" : "No"}</output>
+      </div>
 
-function buildCalendarDays(date: Date, includeScores: boolean): (CalendarDay | null)[] {
-  const firstWeekday = new Date(date.getFullYear(), date.getMonth(), 1).getDay();
-  const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-
-  return Array.from({ length: firstWeekday + daysInMonth }, (_, index) => {
-    if (index < firstWeekday) return null;
-
-    const day = index - firstWeekday + 1;
-    const hasScore = includeScores && Math.random() > 0.25;
-
-    return {
-      day,
-      score: hasScore ? randomScore() : undefined,
-    };
-  });
+      {category.type === "numeric" ? (
+        <div className="score-options" aria-label={`${category.label} score`} role="radiogroup">
+          {numericScores.map((score) => (
+            <button
+              aria-checked={value === score}
+              aria-label={`${category.label}, score ${score}`}
+              className={value === score ? "score-option selected" : "score-option"}
+              key={score}
+              onClick={() => onChange(score)}
+              role="radio"
+                style={{ "--score-color": scoreScale(score / devMaxScore).hex() } as ScoreStyle}
+              type="button"
+            >
+              {score}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="boolean-options" aria-label={category.label} role="radiogroup">
+          {[true, false].map((selectedValue) => (
+            <button
+              aria-checked={value === selectedValue}
+              className={value === selectedValue ? "boolean-option selected" : "boolean-option"}
+              key={String(selectedValue)}
+              onClick={() => onChange(selectedValue)}
+              role="radio"
+              type="button"
+            >
+              {selectedValue ? "Yes" : "No"}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function MonthView() {
+  const categoryEntries = useDevCategoryEntries(devCategories);
   const monthLabel = new Intl.DateTimeFormat(undefined, {
     month: "long",
     year: "numeric",
   }).format(currentDate);
-  const days = useMemo(() => buildCalendarDays(currentDate, showDevData), []);
+  const days = useMemo(() => buildCalendarDays(currentDate), []);
 
   return (
     <section className="view-panel" aria-labelledby="month-heading">
@@ -64,7 +99,7 @@ export default function MonthView() {
               const isToday = day === currentDate.getDate();
               const className = `calendar-day ${hasScore ? "has-score" : "unscored"}${isToday ? " today" : ""}`;
               const style: ScoreStyle | undefined = hasScore
-                ? { "--score-color": scoreScale(score / maxScore).hex() }
+                ? { "--score-color": scoreScale(score / devMaxScore).hex() }
                 : undefined;
 
               return (
@@ -85,16 +120,31 @@ export default function MonthView() {
           <div className="calendar-legend" aria-label="Score legend">
             <span className="legend-scale" aria-hidden="true">
               {legendScores.map((score) => (
-                <i key={score} style={{ backgroundColor: scoreScale(score / maxScore).hex() }} />
+                <i key={score} style={{ backgroundColor: scoreScale(score / devMaxScore).hex() }} />
               ))}
             </span>
           </div>
         </section>
-        <section className="placeholder entry-placeholder" aria-label="Daily entry placeholder">
-          <p className="date-label">Today</p>
-          <span>Daily entry placeholder</span>
-          <small>Scores and the journal editor will live here.</small>
-        </section>
+        {isDevMode ? (
+          <section className="entry-panel" aria-label="Daily entry">
+            <p className="date-label">Today</p>
+            <div className="category-list">
+              {devCategories.map((category) => (
+                <CategoryEntry
+                  category={category}
+                  entry={categoryEntries[category.key]}
+                  key={category.key}
+                />
+              ))}
+            </div>
+          </section>
+        ) : (
+          <section className="placeholder entry-placeholder" aria-label="Daily entry placeholder">
+            <p className="date-label">Today</p>
+            <span>Daily entry placeholder</span>
+            <small>Scores and the journal editor will live here.</small>
+          </section>
+        )}
       </div>
     </section>
   );
