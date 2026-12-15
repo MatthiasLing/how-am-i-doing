@@ -7,7 +7,10 @@ type ScoreStyle = CSSProperties & {
 };
 
 type CategoryValue = number | boolean;
-type CategoryValueChange = (key: string, value: CategoryValue) => void;
+type CategoryEntryState = {
+  value: CategoryValue;
+  onChange: (value: CategoryValue) => void;
+};
 
 const scoreColors = ["#f17e7e", "#f4e7b9", "#407755"];
 const scoreScale = chroma.scale(scoreColors).mode("lch");
@@ -15,20 +18,15 @@ const showDevData = import.meta.env.DEV;
 
 function CategoryEntry({
   category,
-  value,
-  onChange,
+  entry,
 }: {
   category: Category;
-  value: CategoryValue;
-  onChange: CategoryValueChange;
+  entry: CategoryEntryState;
 }) {
+  const { value, onChange } = entry;
   const values = useMemo(
     () => category.type === "numeric" ? numericValues(category) : [],
     [category],
-  );
-  const handleChange = useCallback(
-    (value: CategoryValue) => onChange(category.key, value),
-    [category.key, onChange],
   );
 
   return (
@@ -54,7 +52,7 @@ function CategoryEntry({
                 aria-label={`${category.name}, score ${score}`}
                 className={value === score ? "score-option selected" : "score-option"}
                 key={score}
-                onClick={() => handleChange(score)}
+                onClick={() => onChange(score)}
                 role="radio"
                 style={{ "--score-color": scoreScale(progress).hex() } as ScoreStyle}
                 type="button"
@@ -71,7 +69,7 @@ function CategoryEntry({
               aria-checked={value === selectedValue}
               className={value === selectedValue ? "boolean-option selected" : "boolean-option"}
               key={String(selectedValue)}
-              onClick={() => handleChange(selectedValue)}
+              onClick={() => onChange(selectedValue)}
               role="radio"
               type="button"
             >
@@ -84,19 +82,30 @@ function CategoryEntry({
   );
 }
 
-function useCategoryValues(categories: Category[]) {
+function useCategoryEntries(categories: Category[]) {
   const [values, setValues] = useState<Record<string, CategoryValue>>(
     () => Object.fromEntries(categories.map((category) => [category.key, category.initialValue])),
   );
-  const setCategoryValue = useCallback<CategoryValueChange>((key, value) => {
+  const setCategoryValue = useCallback((key: string, value: CategoryValue) => {
     setValues((current) => ({ ...current, [key]: value }));
   }, []);
 
-  return { values, setCategoryValue };
+  return useMemo<Record<string, CategoryEntryState>>(
+    () => Object.fromEntries(
+      categories.map((category) => [
+        category.key,
+        {
+          value: values[category.key] ?? category.initialValue,
+          onChange: (value: CategoryValue) => setCategoryValue(category.key, value),
+        },
+      ]),
+    ),
+    [categories, setCategoryValue, values],
+  );
 }
 
 export default function DailyEntryPanel({ categories }: { categories: Category[] }) {
-  const { values, setCategoryValue } = useCategoryValues(categories);
+  const entries = useCategoryEntries(categories);
 
   if (!showDevData) {
     return (
@@ -115,9 +124,8 @@ export default function DailyEntryPanel({ categories }: { categories: Category[]
         {categories.map((category) => (
           <CategoryEntry
             category={category}
+            entry={entries[category.key]}
             key={category.key}
-            onChange={setCategoryValue}
-            value={values[category.key] ?? category.initialValue}
           />
         ))}
       </div>
