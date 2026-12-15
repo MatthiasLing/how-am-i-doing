@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import SettingsDialog from "./components/SettingsDialog";
 import StorageSetup from "./components/StorageSetup";
-import type { Category } from "./categories";
+import { categoriesFromConfig, type Category, type StoredConfig } from "./categories";
 import { initialCategories } from "./dev";
 import MonthView from "./views/MonthView";
 import YearView from "./views/YearView";
@@ -25,6 +25,21 @@ export default function App() {
         setVaultPath(null);
       });
   }, []);
+
+  useEffect(() => {
+    if (!vaultPath) {
+      setCategories(initialCategories);
+      return;
+    }
+
+    setCategories([]);
+    invoke<StoredConfig>("load_config", { vaultPath })
+      .then((config) => {
+        setStorageError("");
+        setCategories(categoriesFromConfig(config));
+      })
+      .catch((error: unknown) => setStorageError(String(error)));
+  }, [vaultPath]);
 
   const chooseVault = useCallback(async () => {
     setStorageError("");

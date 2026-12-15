@@ -17,6 +17,44 @@ export type Category =
       initialValue?: boolean;
     };
 
+export type StoredConfig = {
+  schemaVersion: number;
+  categories: StoredCategory[];
+  tags: string[];
+};
+
+type StoredCategory = {
+  key: string;
+  displayName: string;
+  type: "numeric" | "boolean";
+  range?: [number, number];
+  step?: number;
+};
+
+export function categoriesFromConfig(config: StoredConfig): Category[] {
+  return config.categories.map((category) => {
+    if (category.type === "boolean") {
+      return {
+        key: category.key,
+        name: category.displayName,
+        description: "",
+        type: "boolean",
+      };
+    }
+
+    const [min, max] = category.range ?? [0, 10];
+    return {
+      key: category.key,
+      name: category.displayName,
+      description: "",
+      type: "numeric",
+      min,
+      max,
+      step: category.step ?? 1,
+    };
+  });
+}
+
 export function numericValues(category: Extract<Category, { type: "numeric" }>): number[] {
   const decimals = (value: number) => {
     const text = String(value);
