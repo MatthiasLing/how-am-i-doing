@@ -7,11 +7,11 @@ A desktop app that longitudinally tracks and reports on a user's mood and engage
 Install the frontend tooling, then start the desktop shell with:
 
 ```sh
-npm install
-npm run tauri dev
+pnpm install
+pnpm tauri dev
 ```
 
-The Tauri Rust crate lives in `src-tauri`, while the initial static frontend entry point is `src/index.html`. The core data crate remains a separate workspace member in `crates/haid-core`; Tauri commands will depend on it as they are added.
+The Tauri Rust crate lives in `src-tauri`, while the React frontend is built with Vite from `src/main.jsx`. The core data crate remains a separate workspace member in `crates/haid-core`; Tauri commands will depend on it as they are added.
 
 The backend can also be exercised from the command line:
 
