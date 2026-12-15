@@ -40,8 +40,7 @@ button:hover {
   padding: 2.5rem 0;
 }
 
-.app-header,
-.view-heading {
+.app-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -59,6 +58,7 @@ button:hover {
 
 .period-label {
   margin: 0;
+  margin-bottom: 1.5rem;
   color: #24302b;
   font-size: clamp(1.35rem, 2vw, 1.75rem);
   font-weight: 800;
@@ -66,7 +66,6 @@ button:hover {
 }
 
 h1,
-h2,
 p {
   margin-top: 0;
 }
@@ -110,18 +109,8 @@ h1 {
   box-shadow: 0 1rem 3rem rgb(42 64 51 / 8%);
 }
 
-.view-heading {
-  align-items: center;
-  margin-bottom: 1.5rem;
-}
-
 .app-header {
   margin-bottom: 1.5rem;
-}
-
-.view-heading h2 {
-  margin: 0.45rem 0 0;
-  font-size: 1.35rem;
 }
 
 .month-layout {
@@ -134,6 +123,7 @@ h1 {
 
 .placeholder {
   display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
   flex-direction: column;
@@ -156,19 +146,10 @@ h1 {
   color: #718278;
 }
 
-.placeholder-tall {
-  flex: 1;
-}
-
 .entry-placeholder {
-  align-items: flex-start;
+  align-items: stretch;
   justify-content: flex-start;
   text-align: left;
-}
-
-.entry-placeholder span,
-.entry-placeholder small {
-  width: 100%;
 }
 
 .entry-placeholder .date-label {
@@ -176,8 +157,7 @@ h1 {
 }
 
 @media (max-width: 680px) {
-  .app-header,
-  .view-heading {
+  .app-header {
     flex-direction: column;
   }
 

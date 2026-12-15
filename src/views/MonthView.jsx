@@ -1,9 +1,7 @@
 export default function MonthView() {
   return (
     <section className="view-panel" aria-labelledby="month-heading">
-      <div className="view-heading">
-        <p className="period-label" id="month-heading">December 2026</p>
-      </div>
+      <p className="period-label" id="month-heading">December 2026</p>
 
       <div className="month-layout">
         <section className="placeholder" aria-label="Calendar placeholder">

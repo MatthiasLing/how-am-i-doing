@@ -8,9 +8,7 @@ export default function App() {
   return (
     <main className="app-shell">
       <header className="app-header">
-        <div>
-          <h1>How am I doing?</h1>
-        </div>
+        <h1>How am I doing?</h1>
 
         <nav className="view-switcher" aria-label="Choose a view">
           <button
