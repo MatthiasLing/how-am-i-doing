@@ -11,7 +11,7 @@ fi
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 BIN_DIR=$(CDPATH= cd -- "$(dirname -- "$BIN")" && pwd)
-APP="$BIN_DIR/HAID.app"
+APP="$BIN_DIR/how am i doing.app"
 CONTENTS="$APP/Contents"
 MACOS_DIR="$CONTENTS/MacOS"
 RESOURCES_DIR="$CONTENTS/Resources"
@@ -26,6 +26,10 @@ mv -f "$MACOS_DIR/$EXE_NAME.new" "$MACOS_DIR/$EXE_NAME"
 if [ -f "$ROOT/src-tauri/icons/icon.icns" ]; then
   cp "$ROOT/src-tauri/icons/icon.icns" "$RESOURCES_DIR/icon.icns.new"
   mv -f "$RESOURCES_DIR/icon.icns.new" "$RESOURCES_DIR/icon.icns"
+fi
+
+if [ -d "$ROOT/src-tauri/infoplist" ]; then
+  cp -R "$ROOT/src-tauri/infoplist/." "$RESOURCES_DIR/"
 fi
 
 # Start with the base bundle metadata, then layer the user-facing overrides from Info.plist.
