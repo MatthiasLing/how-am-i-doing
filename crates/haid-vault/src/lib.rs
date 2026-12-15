@@ -32,6 +32,13 @@ pub struct Vault {
     root: PathBuf,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct RangeDay {
+    pub date: NaiveDate,
+    pub has_entry: bool,
+    pub overall: Option<f64>,
+}
+
 impl Vault {
     pub fn new(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into() }
@@ -67,9 +74,61 @@ impl Vault {
             return Ok(None);
         }
 
-        let source = read_file(&path)?;
         let config = self.load_config()?;
-        let entry = parse_entry(&source, &config).map_err(|source| VaultError::Entry {
+        self.load_day_with_config(date, &config)
+    }
+
+    pub fn load_range(
+        &self,
+        start: NaiveDate,
+        end: NaiveDate,
+    ) -> Result<Vec<RangeDay>, VaultError> {
+        if start > end {
+            return Ok(Vec::new());
+        }
+
+        let config = self.load_config()?;
+        let mut days = Vec::new();
+        let mut date = start;
+        loop {
+            let day = match self.load_day_with_config(date, &config)? {
+                Some((_, overall)) => RangeDay {
+                    date,
+                    has_entry: true,
+                    overall,
+                },
+                None => RangeDay {
+                    date,
+                    has_entry: false,
+                    overall: None,
+                },
+            };
+            days.push(day);
+
+            if date >= end {
+                break;
+            }
+            date = date.succ_opt().ok_or_else(|| VaultError::DateMismatch {
+                expected: end,
+                path: self.entry_path(date),
+            })?;
+        }
+
+        Ok(days)
+    }
+
+    fn load_day_with_config(
+        &self,
+        date: NaiveDate,
+        config: &Config,
+    ) -> Result<Option<(Entry, Option<f64>)>, VaultError> {
+        let path = self.entry_path(date);
+        if !path.exists() {
+            return Ok(None);
+        }
+
+        let source = read_file(&path)?;
+        let entry = parse_entry(&source, config).map_err(|source| VaultError::Entry {
             path: path.clone(),
             source,
         })?;
@@ -87,7 +146,7 @@ impl Vault {
             });
         }
 
-        let overall = entry.data.overall_score(&config)?;
+        let overall = entry.data.overall_score(config)?;
         Ok(Some((entry, overall)))
     }
 
@@ -201,6 +260,28 @@ mod tests {
         assert_eq!(vault.load_day(first).unwrap().unwrap().1, Some(9.0));
         let missing_date = first.succ_opt().unwrap().succ_opt().unwrap();
         assert!(vault.load_day(missing_date).unwrap().is_none());
+
+        assert_eq!(
+            vault.load_range(first, missing_date).unwrap(),
+            vec![
+                RangeDay {
+                    date: first,
+                    has_entry: true,
+                    overall: Some(9.0),
+                },
+                RangeDay {
+                    date: first.succ_opt().unwrap(),
+                    has_entry: true,
+                    overall: Some(6.0),
+                },
+                RangeDay {
+                    date: missing_date,
+                    has_entry: false,
+                    overall: None,
+                },
+            ]
+        );
+        assert!(vault.load_range(missing_date, first).unwrap().is_empty());
     }
 
     #[test]
