@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#f2f8f4"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- macOS app icon grid: 824x824 artwork on a 1024x1024 canvas. -->
+  <rect x="100" y="100" width="824" height="824" rx="185.4" fill="#f2f8f4"/>
 
-  <g transform="translate(38.4 38.4) scale(0.85)">
+  <g transform="translate(161.8 161.8) scale(1.36796875)">
   <!-- The question mark's terminal dot is the centered dot in the row below. -->
   <path
     d="M178 190c0-54 35-88 79-88 45 0 77 29 77 72 0 37-19 58-52 78-28 17-26 30-26 62"
