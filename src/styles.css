@@ -10,7 +10,6 @@
   --color-muted-light: #8a9a8e;
   --color-border: #dbe4dc;
   --color-calendar-empty: #f2f8f4;
-  --color-calendar-hover: #cae2d2;
   --color-today: #254130;
   --color-placeholder-border: #b7c9bb;
   --color-placeholder-text: #486653;
@@ -48,7 +47,7 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+button:not(.calendar-day):hover {
   background: var(--color-accent-hover);
 }
 
@@ -179,7 +178,7 @@ h1 {
   border: 1px solid transparent;
   border-radius: var(--radius-tile);
   color: var(--color-text);
-  background: var(--color-calendar-empty);
+  background: var(--tile-color);
   font-size: 0.85rem;
   line-height: 1;
   position: relative;
@@ -191,14 +190,10 @@ h1 {
 
 .calendar-day:not(.empty):hover,
 .calendar-day:not(.empty):focus-visible {
-  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--tile-color), #000 8%);
+  border-color: color-mix(in srgb, var(--tile-color), #000 30%);
   outline: none;
   transform: translateY(-1px);
-}
-
-.calendar-day.unscored:hover,
-.calendar-day.unscored:focus-visible {
-  background: var(--color-calendar-hover);
 }
 
 .calendar-day.empty {
@@ -210,20 +205,29 @@ h1 {
 }
 
 .calendar-day.has-score {
+  --tile-color: var(--score-color);
   color: var(--color-on-accent);
-  background: var(--score-color);
+}
+
+.calendar-day.unscored {
+  --tile-color: var(--color-calendar-empty);
 }
 
 .calendar-day.today::after {
   position: absolute;
+  top: 75%;
   right: 50%;
-  bottom: 0.45rem;
-  width: 0.35rem;
-  height: 0.35rem;
+  width: 0.4rem;
+  height: 0.4rem;
   border-radius: 50%;
-  background: var(--color-today);
+  background: currentColor;
   content: "";
-  transform: translateX(50%);
+  transform: translate(50%, -50%);
+}
+
+.calendar-day.today:hover::after,
+.calendar-day.today:focus-visible::after {
+  opacity: 0;
 }
 
 .day-score {
