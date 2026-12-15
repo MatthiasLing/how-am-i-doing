@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import chroma from "chroma-js";
 
 type CalendarDay = {
@@ -10,6 +10,10 @@ type ScoreStyle = CSSProperties & {
   "--score-color"?: string;
 };
 
+type DevCategory =
+  | { key: string; label: string; type: "numeric"; initialValue: number }
+  | { key: string; label: string; type: "boolean"; initialValue: boolean };
+
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const scoreColors = ["#f17e7e", "#f4e7b9", "#407755"];
 const scoreScale = chroma.scale(scoreColors).mode("lch");
@@ -17,6 +21,12 @@ const maxScore = 10;
 const legendScores = [0, 2.5, 5, 7.5, maxScore];
 const currentDate = new Date();
 const showDevData = import.meta.env.DEV;
+const devCategories: DevCategory[] = [
+  { key: "health", label: "Health", type: "numeric", initialValue: 7 },
+  { key: "work", label: "Work", type: "numeric", initialValue: 5 },
+  { key: "called-family", label: "Called family", type: "boolean", initialValue: true },
+];
+const numericScores = Array.from({ length: maxScore + 1 }, (_, score) => score);
 
 function randomScore() {
   return Number((Math.random() * maxScore).toFixed(1));
@@ -39,7 +49,63 @@ function buildCalendarDays(date: Date, includeScores: boolean): (CalendarDay | n
   });
 }
 
+function CategoryEntry({
+  category,
+  value,
+  onChange,
+}: {
+  category: DevCategory;
+  value: number | boolean;
+  onChange: (value: number | boolean) => void;
+}) {
+  return (
+    <div className="category-entry">
+      <div className="category-heading">
+        <span>{category.label}</span>
+        <output>{category.type === "numeric" ? value : value ? "Yes" : "No"}</output>
+      </div>
+
+      {category.type === "numeric" ? (
+        <div className="score-options" aria-label={`${category.label} score`} role="radiogroup">
+          {numericScores.map((score) => (
+            <button
+              aria-checked={value === score}
+              aria-label={`${category.label}, score ${score}`}
+              className={value === score ? "score-option selected" : "score-option"}
+              key={score}
+              onClick={() => onChange(score)}
+              role="radio"
+              style={{ "--score-color": scoreScale(score / maxScore).hex() } as ScoreStyle}
+              type="button"
+            >
+              {score}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="boolean-options" aria-label={category.label} role="radiogroup">
+          {[true, false].map((selectedValue) => (
+            <button
+              aria-checked={value === selectedValue}
+              className={value === selectedValue ? "boolean-option selected" : "boolean-option"}
+              key={String(selectedValue)}
+              onClick={() => onChange(selectedValue)}
+              role="radio"
+              type="button"
+            >
+              {selectedValue ? "Yes" : "No"}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function MonthView() {
+  const [categoryValues, setCategoryValues] = useState<Record<string, number | boolean>>(
+    () => Object.fromEntries(devCategories.map((category) => [category.key, category.initialValue])),
+  );
   const monthLabel = new Intl.DateTimeFormat(undefined, {
     month: "long",
     year: "numeric",
@@ -90,11 +156,27 @@ export default function MonthView() {
             </span>
           </div>
         </section>
-        <section className="placeholder entry-placeholder" aria-label="Daily entry placeholder">
-          <p className="date-label">Today</p>
-          <span>Daily entry placeholder</span>
-          <small>Scores and the journal editor will live here.</small>
-        </section>
+        {showDevData ? (
+          <section className="entry-panel" aria-label="Daily entry">
+            <p className="date-label">Today</p>
+            <div className="category-list">
+              {devCategories.map((category) => (
+                <CategoryEntry
+                  category={category}
+                  key={category.key}
+                  onChange={(value) => setCategoryValues((current) => ({ ...current, [category.key]: value }))}
+                  value={categoryValues[category.key]}
+                />
+              ))}
+            </div>
+          </section>
+        ) : (
+          <section className="placeholder entry-placeholder" aria-label="Daily entry placeholder">
+            <p className="date-label">Today</p>
+            <span>Daily entry placeholder</span>
+            <small>Scores and the journal editor will live here.</small>
+          </section>
+        )}
       </div>
     </section>
   );
