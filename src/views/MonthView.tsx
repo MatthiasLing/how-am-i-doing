@@ -1,15 +1,7 @@
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import chroma from "chroma-js";
-import {
-  buildCalendarDays,
-  devCategories,
-  devMaxScore,
-  isDevMode,
-  numericScores,
-  useDevCategoryEntries,
-  type CategoryEntryState,
-  type DevCategory,
-} from "../dev";
+import { numericValues, type Category } from "../categories";
+import { buildCalendarDays, devMaxScore, isDevMode } from "../dev";
 
 type ScoreStyle = CSSProperties & {
   "--score-color"?: string;
@@ -23,38 +15,48 @@ const currentDate = new Date();
 
 function CategoryEntry({
   category,
-  entry,
+  value,
+  onChange,
 }: {
-  category: DevCategory;
-  entry: CategoryEntryState;
+  category: Category;
+  value: number | boolean;
+  onChange: (value: number | boolean) => void;
 }) {
-  const { value, onChange } = entry;
   return (
     <div className="category-entry">
       <div className="category-heading">
-        <span>{category.label}</span>
+        <div>
+          <span>{category.name}</span>
+          {category.description && <p className="category-description">{category.description}</p>}
+        </div>
         <output>{category.type === "numeric" ? value : value ? "Yes" : "No"}</output>
       </div>
 
       {category.type === "numeric" ? (
-        <div className="score-options" aria-label={`${category.label} score`} role="radiogroup">
-          {numericScores.map((score) => (
-            <button
-              aria-checked={value === score}
-              aria-label={`${category.label}, score ${score}`}
-              className={value === score ? "score-option selected" : "score-option"}
-              key={score}
-              onClick={() => onChange(score)}
-              role="radio"
-                style={{ "--score-color": scoreScale(score / devMaxScore).hex() } as ScoreStyle}
-              type="button"
-            >
-              {score}
-            </button>
-          ))}
+        <div className="score-options" aria-label={`${category.name} score`} role="radiogroup">
+          {numericValues(category).map((score) => {
+            const progress = category.max === category.min
+              ? 0
+              : (score - category.min) / (category.max - category.min);
+
+            return (
+              <button
+                aria-checked={value === score}
+                aria-label={`${category.name}, score ${score}`}
+                className={value === score ? "score-option selected" : "score-option"}
+                key={score}
+                onClick={() => onChange(score)}
+                role="radio"
+                style={{ "--score-color": scoreScale(progress).hex() } as ScoreStyle}
+                type="button"
+              >
+                {score}
+              </button>
+            );
+          })}
         </div>
       ) : (
-        <div className="boolean-options" aria-label={category.label} role="radiogroup">
+        <div className="boolean-options" aria-label={category.name} role="radiogroup">
           {[true, false].map((selectedValue) => (
             <button
               aria-checked={value === selectedValue}
@@ -73,8 +75,10 @@ function CategoryEntry({
   );
 }
 
-export default function MonthView() {
-  const categoryEntries = useDevCategoryEntries(devCategories);
+export default function MonthView({ categories }: { categories: Category[] }) {
+  const [categoryValues, setCategoryValues] = useState<Record<string, number | boolean>>(
+    () => Object.fromEntries(categories.map((category) => [category.key, category.initialValue])),
+  );
   const monthLabel = new Intl.DateTimeFormat(undefined, {
     month: "long",
     year: "numeric",
@@ -129,11 +133,12 @@ export default function MonthView() {
           <section className="entry-panel" aria-label="Daily entry">
             <p className="date-label">Today</p>
             <div className="category-list">
-              {devCategories.map((category) => (
+              {categories.map((category) => (
                 <CategoryEntry
                   category={category}
-                  entry={categoryEntries[category.key]}
                   key={category.key}
+                  onChange={(value) => setCategoryValues((current) => ({ ...current, [category.key]: value }))}
+                  value={categoryValues[category.key] ?? category.initialValue}
                 />
               ))}
             </div>

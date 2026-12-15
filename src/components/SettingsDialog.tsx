@@ -1,8 +1,109 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
+import type { Category } from "../categories";
 
-export default function SettingsDialog() {
+type SettingsDialogProps = {
+  categories: Category[];
+  onAddCategory: (category: Category) => void;
+};
+
+type InputType = "boolean" | "numeric";
+
+function categoryKey(name: string, categories: Category[]) {
+  const base =
+    name
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "category";
+  let key = base;
+  let suffix = 2;
+
+  while (categories.some((category) => category.key === key)) {
+    key = `${base}-${suffix}`;
+    suffix += 1;
+  }
+
+  return key;
+}
+
+function describeInput(category: Category) {
+  if (category.type === "boolean") return "True / false";
+  return `${category.min} to ${category.max}, increment ${category.step}`;
+}
+
+export default function SettingsDialog({ categories, onAddCategory }: SettingsDialogProps) {
   const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [inputType, setInputType] = useState<InputType>("numeric");
+  const [min, setMin] = useState("0");
+  const [max, setMax] = useState("10");
+  const [step, setStep] = useState("1");
+  const [error, setError] = useState("");
+
+  function resetForm() {
+    setName("");
+    setDescription("");
+    setInputType("numeric");
+    setMin("0");
+    setMax("10");
+    setStep("1");
+    setError("");
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setError("Name is required.");
+      return;
+    }
+
+    const key = categoryKey(trimmedName, categories);
+    const trimmedDescription = description.trim();
+
+    if (inputType === "boolean") {
+      onAddCategory({
+        key,
+        name: trimmedName,
+        description: trimmedDescription,
+        type: "boolean",
+        initialValue: false,
+      });
+    } else {
+      const minValue = Number(min);
+      const maxValue = Number(max);
+      const stepValue = Number(step);
+
+      if (!Number.isFinite(minValue) || !Number.isFinite(maxValue)) {
+        setError("Minimum and maximum must be numbers.");
+        return;
+      }
+      if (minValue > maxValue) {
+        setError("Minimum must not be greater than maximum.");
+        return;
+      }
+      if (!Number.isFinite(stepValue) || stepValue <= 0) {
+        setError("Increment must be a positive number.");
+        return;
+      }
+
+      onAddCategory({
+        key,
+        name: trimmedName,
+        description: trimmedDescription,
+        type: "numeric",
+        min: minValue,
+        max: maxValue,
+        step: stepValue,
+        initialValue: minValue,
+      });
+    }
+
+    resetForm();
+  }
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -24,8 +125,106 @@ export default function SettingsDialog() {
               </Dialog.Close>
             </div>
             <Dialog.Description className="settings-description">
-              Settings will be available here soon.
+              Configure the categories you track each day.
             </Dialog.Description>
+
+            <form className="category-form" onSubmit={handleSubmit} noValidate>
+              <h3 className="settings-section-heading">New category</h3>
+              <label className="settings-field">
+                <span>Name</span>
+                <input
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="e.g. Sleep"
+                  value={name}
+                />
+              </label>
+              <label className="settings-field">
+                <span>Description</span>
+                <textarea
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder="What does this category track?"
+                  rows={2}
+                  value={description}
+                />
+              </label>
+
+              <fieldset className="input-type-fieldset">
+                <legend>Input</legend>
+                <div className="input-type-options">
+                  <label className={inputType === "boolean" ? "input-type-option selected" : "input-type-option"}>
+                    <input
+                      checked={inputType === "boolean"}
+                      name="input-type"
+                      onChange={() => setInputType("boolean")}
+                      type="radio"
+                      value="boolean"
+                    />
+                    True / false
+                  </label>
+                  <label className={inputType === "numeric" ? "input-type-option selected" : "input-type-option"}>
+                    <input
+                      checked={inputType === "numeric"}
+                      name="input-type"
+                      onChange={() => setInputType("numeric")}
+                      type="radio"
+                      value="numeric"
+                    />
+                    Numeric
+                  </label>
+                </div>
+              </fieldset>
+
+              {inputType === "numeric" && (
+                <div className="numeric-fields">
+                  <label className="settings-field">
+                    <span>Minimum</span>
+                    <input
+                      inputMode="decimal"
+                      onChange={(event) => setMin(event.target.value)}
+                      type="number"
+                      value={min}
+                    />
+                  </label>
+                  <label className="settings-field">
+                    <span>Maximum</span>
+                    <input
+                      inputMode="decimal"
+                      onChange={(event) => setMax(event.target.value)}
+                      type="number"
+                      value={max}
+                    />
+                  </label>
+                  <label className="settings-field">
+                    <span>Increment</span>
+                    <input
+                      inputMode="decimal"
+                      onChange={(event) => setStep(event.target.value)}
+                      type="number"
+                      value={step}
+                    />
+                  </label>
+                </div>
+              )}
+
+              {error && <p className="settings-error" role="alert">{error}</p>}
+
+              <button className="settings-submit-button" type="submit">Add category</button>
+            </form>
+
+            <section className="settings-categories" aria-label="Configured categories">
+              <h3 className="settings-section-heading">Categories</h3>
+              <ul className="settings-category-list">
+                {categories.map((category) => (
+                  <li className="settings-category-item" key={category.key}>
+                    <div>
+                      <strong>{category.name}</strong>
+                      {category.description && <span>{category.description}</span>}
+                    </div>
+                    <small>{describeInput(category)}</small>
+                  </li>
+                ))}
+              </ul>
+            </section>
           </Dialog.Content>
         </Dialog.Overlay>
       </Dialog.Portal>
