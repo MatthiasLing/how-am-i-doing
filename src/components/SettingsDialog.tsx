@@ -5,15 +5,20 @@ import type { Category } from "../categories";
 type SettingsDialogProps = {
   categories: Category[];
   onAddCategory: (category: Category) => void;
+  onChooseVault: () => void;
+  onDisconnectVault: () => void;
+  storageError: string;
+  vaultPath: string | null;
 };
 
 type InputType = "boolean" | "numeric";
 
-type SettingsSection = "categories";
+type SettingsSection = "categories" | "storage";
 type NumericInputValue = number | "";
 
 const settingsSections: { id: SettingsSection; label: string }[] = [
   { id: "categories", label: "Categories" },
+  { id: "storage", label: "Storage" },
 ];
 
 function categoryKey(name: string, categories: Category[]) {
@@ -45,7 +50,14 @@ function numericInputValue(event: ChangeEvent<HTMLInputElement>): NumericInputVa
     : event.target.valueAsNumber;
 }
 
-export default function SettingsDialog({ categories, onAddCategory }: SettingsDialogProps) {
+export default function SettingsDialog({
+  categories,
+  onAddCategory,
+  onChooseVault,
+  onDisconnectVault,
+  storageError,
+  vaultPath,
+}: SettingsDialogProps) {
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState<SettingsSection>("categories");
   const [name, setName] = useState("");
@@ -67,7 +79,8 @@ export default function SettingsDialog({ categories, onAddCategory }: SettingsDi
   }, []);
 
   const handleSectionChange = useCallback((event: MouseEvent<HTMLButtonElement>) => {
-    if (event.currentTarget.dataset.section === "categories") setSection("categories");
+    const nextSection = event.currentTarget.dataset.section;
+    if (nextSection === "categories" || nextSection === "storage") setSection(nextSection);
   }, []);
   const handleNameChange = useCallback((event: ChangeEvent<HTMLInputElement>) => setName(event.target.value), []);
   const handleDescriptionChange = useCallback((event: ChangeEvent<HTMLTextAreaElement>) => setDescription(event.target.value), []);
@@ -278,6 +291,32 @@ export default function SettingsDialog({ categories, onAddCategory }: SettingsDi
                       </ul>
                     </section>
                   </>
+                )}
+                {section === "storage" && (
+                  <section className="settings-storage" aria-labelledby="storage-heading">
+                    <Dialog.Description className="settings-description">
+                      Choose the folder where your config.json and journal entries are saved.
+                    </Dialog.Description>
+                    <h3 className="settings-section-heading" id="storage-heading">Vault folder</h3>
+                    <div className="storage-path-selector">
+                      <p className="storage-path">{vaultPath ?? "No vault configured"}</p>
+                      {vaultPath && (
+                        <button
+                          aria-label="Disconnect vault"
+                          className="storage-path-clear"
+                          onClick={onDisconnectVault}
+                          title="Disconnect vault"
+                          type="button"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                    {storageError && <p className="settings-error" role="alert">{storageError}</p>}
+                    <button className="settings-submit-button" onClick={onChooseVault} type="button">
+                      Change folder
+                    </button>
+                  </section>
                 )}
               </div>
             </div>

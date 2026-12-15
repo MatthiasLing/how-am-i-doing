@@ -37,6 +37,7 @@ pub struct RangeDay {
     pub date: NaiveDate,
     pub has_entry: bool,
     pub overall: Option<f64>,
+    pub error: Option<String>,
 }
 
 impl Vault {
@@ -91,16 +92,24 @@ impl Vault {
         let mut days = Vec::new();
         let mut date = start;
         loop {
-            let day = match self.load_day_with_config(date, &config)? {
-                Some((_, overall)) => RangeDay {
+            let day = match self.load_day_with_config(date, &config) {
+                Ok(Some((_, overall))) => RangeDay {
                     date,
                     has_entry: true,
                     overall,
+                    error: None,
                 },
-                None => RangeDay {
+                Ok(None) => RangeDay {
                     date,
                     has_entry: false,
                     overall: None,
+                    error: None,
+                },
+                Err(error) => RangeDay {
+                    date,
+                    has_entry: true,
+                    overall: None,
+                    error: Some(error.to_string()),
                 },
             };
             days.push(day);
@@ -268,20 +277,50 @@ mod tests {
                     date: first,
                     has_entry: true,
                     overall: Some(9.0),
+                    error: None,
                 },
                 RangeDay {
                     date: first.succ_opt().unwrap(),
                     has_entry: true,
                     overall: Some(6.0),
+                    error: None,
                 },
                 RangeDay {
                     date: missing_date,
                     has_entry: false,
                     overall: None,
+                    error: None,
                 },
             ]
         );
         assert!(vault.load_range(missing_date, first).unwrap().is_empty());
+    }
+
+    #[test]
+    fn keeps_valid_days_when_a_range_contains_an_invalid_entry() {
+        let directory = tempfile::tempdir().unwrap();
+        let vault = Vault::new(directory.path());
+        fs::create_dir_all(vault.config_path().parent().unwrap()).unwrap();
+        fs::write(vault.config_path(), config()).unwrap();
+
+        let valid_date = NaiveDate::from_ymd_opt(2026, 12, 13).unwrap();
+        let invalid_date = valid_date.succ_opt().unwrap();
+        vault
+            .save_day(valid_date, &entry("2026-12-13", "8"))
+            .unwrap();
+        fs::create_dir_all(vault.entry_path(invalid_date).parent().unwrap()).unwrap();
+        fs::write(
+            vault.entry_path(invalid_date),
+            entry("2026-12-14", "not-a-number"),
+        )
+        .unwrap();
+
+        let days = vault.load_range(valid_date, invalid_date).unwrap();
+        assert_eq!(days[0].overall, Some(8.0));
+        assert_eq!(days[0].error, None);
+        assert!(days[1].has_entry);
+        assert_eq!(days[1].overall, None);
+        assert!(days[1].error.is_some());
     }
 
     #[test]
