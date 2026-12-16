@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useState, type CSSProperties } from "react";
+import { useEffect } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import chroma from "chroma-js";
 import { numericValues, type Category } from "../categories";
 
@@ -12,9 +14,23 @@ type CategoryEntryState = {
   onChange: (value: CategoryValue) => void;
 };
 
+type LoadedDay = {
+  data: {
+    scores: Record<string, boolean | number | null>;
+  };
+};
+type LoadError = { error: string };
+
 const scoreColors = ["#f17e7e", "#f4e7b9", "#407755"];
 const scoreScale = chroma.scale(scoreColors).mode("lch");
 const showDevData = import.meta.env.DEV;
+
+function todayDate() {
+  const date = new Date();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
 
 function CategoryEntry({
   category,
@@ -82,10 +98,22 @@ function CategoryEntry({
   );
 }
 
-function useCategoryEntries(categories: Category[]) {
+function useCategoryEntries(
+  categories: Category[],
+  loadedValues?: Record<string, boolean | number | null>,
+) {
   const [values, setValues] = useState<Record<string, CategoryValue>>(
     () => Object.fromEntries(categories.map((category) => [category.key, category.initialValue])),
   );
+  useEffect(() => {
+    if (!loadedValues) return;
+    setValues(Object.fromEntries(
+      categories.map((category) => [
+        category.key,
+        loadedValues[category.key] ?? category.initialValue,
+      ]),
+    ));
+  }, [categories, loadedValues]);
   const setCategoryValue = useCallback((key: string, value: CategoryValue) => {
     setValues((current) => ({ ...current, [key]: value }));
   }, []);
@@ -104,10 +132,65 @@ function useCategoryEntries(categories: Category[]) {
   );
 }
 
-export default function DailyEntryPanel({ categories }: { categories: Category[] }) {
-  const entries = useCategoryEntries(categories);
+export default function DailyEntryPanel({
+  categories,
+  hasVault,
+  vaultPath,
+}: {
+  categories: Category[];
+  hasVault: boolean;
+  vaultPath: string | null;
+}) {
+  const [loadedEntry, setLoadedEntry] = useState<LoadedDay | null | LoadError | undefined>(undefined);
+  const loadedScores = loadedEntry && "data" in loadedEntry ? loadedEntry.data.scores : undefined;
+  const entries = useCategoryEntries(categories, loadedScores);
 
-  if (!showDevData) {
+  useEffect(() => {
+    if (!hasVault || !vaultPath) {
+      setLoadedEntry(undefined);
+      return;
+    }
+
+    const date = todayDate();
+    let active = true;
+    invoke<LoadedDay | null>("load_day", { date, vaultPath })
+      .then((entry) => active && setLoadedEntry(entry))
+      .catch((error: unknown) => active && setLoadedEntry({ error: String(error) }));
+
+    return () => {
+      active = false;
+    };
+  }, [hasVault, vaultPath]);
+
+  if (hasVault && loadedEntry === undefined) {
+    return (
+      <section className="placeholder entry-placeholder" aria-label="Daily entry placeholder">
+        <p className="date-label">Today</p>
+        <span>Loading today’s entry…</span>
+      </section>
+    );
+  }
+
+  if (hasVault && loadedEntry && "error" in loadedEntry) {
+    return (
+      <section className="placeholder entry-placeholder" aria-label="Daily entry error">
+        <p className="date-label">Today</p>
+        <span>Today’s entry could not be read</span>
+        <small>Check the entry file for formatting or schema errors.</small>
+      </section>
+    );
+  }
+
+  if (hasVault && loadedEntry === null) {
+    return (
+      <section className="placeholder entry-placeholder" aria-label="Daily entry placeholder">
+        <p className="date-label">Today</p>
+        <span>No entry for today</span>
+      </section>
+    );
+  }
+
+  if (!showDevData && !hasVault) {
     return (
       <section className="placeholder entry-placeholder" aria-label="Daily entry placeholder">
         <p className="date-label">Today</p>

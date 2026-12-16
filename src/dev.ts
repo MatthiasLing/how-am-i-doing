@@ -3,6 +3,7 @@ import type { Category } from "./categories";
 export type CalendarDay = {
   day: number;
   score?: number;
+  error?: string;
 };
 
 export const isDevMode = import.meta.env.DEV;
@@ -41,7 +42,7 @@ function randomScore() {
   return Number((Math.random() * devMaxScore).toFixed(1));
 }
 
-export function buildCalendarDays(date: Date): (CalendarDay | null)[] {
+export function buildCalendarDays(date: Date, showScores = isDevMode): (CalendarDay | null)[] {
   const firstWeekday = new Date(date.getFullYear(), date.getMonth(), 1).getDay();
   const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
 
@@ -49,7 +50,7 @@ export function buildCalendarDays(date: Date): (CalendarDay | null)[] {
     if (index < firstWeekday) return null;
 
     const day = index - firstWeekday + 1;
-    const hasScore = isDevMode && Math.random() > 0.25;
+    const hasScore = showScores && Math.random() > 0.25;
 
     return {
       day,

@@ -162,6 +162,7 @@ h1 {
   display: flex;
   flex-direction: column;
   width: min(100%, 46rem);
+  height: min(42rem, calc(100vh - 3rem));
   max-height: calc(100vh - 3rem);
   overflow: hidden;
   padding: 1rem;
@@ -231,6 +232,89 @@ h1 {
 .settings-description {
   margin: 0;
   color: var(--color-muted);
+}
+
+.storage-setup {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(100%, 34rem);
+  margin: auto;
+  padding: 2rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.storage-setup-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  color: var(--color-muted);
+  background: transparent;
+}
+
+.storage-setup-close:hover {
+  color: var(--color-on-accent);
+}
+
+.storage-setup h2 {
+  margin: 0;
+  color: var(--color-heading);
+}
+
+.storage-setup p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.storage-path {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 0.75rem 2.5rem 0.75rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  color: var(--color-muted);
+  background: var(--color-page);
+  font-size: 0.85rem;
+}
+
+.storage-path-selector {
+  position: relative;
+}
+
+.storage-path-clear {
+  position: absolute;
+  top: 50%;
+  right: 0.45rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  color: var(--color-muted-light);
+  background: transparent;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+button.storage-path-clear:not(.calendar-day):hover,
+button.storage-path-clear:not(.calendar-day):focus-visible {
+  color: var(--color-muted);
+  background: transparent;
+}
+
+.settings-storage {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
 .settings-close-button {
@@ -490,6 +574,11 @@ h1 {
   --tile-color: var(--color-calendar-empty);
 }
 
+.calendar-day.invalid {
+  --tile-color: #f5ead7;
+  color: #7a5a2a;
+}
+
 .calendar-day.today::after {
   position: absolute;
   top: 75%;
@@ -511,6 +600,18 @@ h1 {
   display: none;
   color: inherit;
   font-size: 1rem;
+  font-weight: 800;
+}
+
+.day-warning {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.7rem;
   font-weight: 800;
 }
 

@@ -19,6 +19,8 @@
     "vite": "^7.2.2"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-dialog": "^2.0.0",
     "@radix-ui/react-dialog": "^1.3.4",
     "chroma-js": "^3.3.0",
     "react": "^19.3.1",
