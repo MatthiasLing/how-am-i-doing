@@ -4,7 +4,7 @@ import type { Category } from "../categories";
 
 type SettingsDialogProps = {
   categories: Category[];
-  onAddCategory: (category: Category) => void;
+  onAddCategory: (category: Category) => Promise<void>;
   onChooseVault: () => void;
   onDisconnectVault: () => void;
   storageError: string;
@@ -91,7 +91,7 @@ export default function SettingsDialog({
   const handleMaxChange = useCallback((event: ChangeEvent<HTMLInputElement>) => setMax(numericInputValue(event)), []);
   const handleStepChange = useCallback((event: ChangeEvent<HTMLInputElement>) => setStep(numericInputValue(event)), []);
 
-  const handleSubmit = useCallback((event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const trimmedName = name.trim();
@@ -103,46 +103,51 @@ export default function SettingsDialog({
     const key = categoryKey(trimmedName, categories);
     const trimmedDescription = description.trim();
 
-    if (inputType === "boolean") {
-      onAddCategory({
-        key,
-        name: trimmedName,
-        description: trimmedDescription,
-        type: "boolean",
-        initialValue: false,
-      });
-    } else {
-      const minValue = min === "" ? NaN : min;
-      const maxValue = max === "" ? NaN : max;
-      const stepValue = step === "" ? NaN : step;
+    try {
+      if (inputType === "boolean") {
+        await onAddCategory({
+          key,
+          name: trimmedName,
+          description: trimmedDescription,
+          type: "boolean",
+          initialValue: false,
+        });
+      } else {
+        const minValue = min === "" ? NaN : min;
+        const maxValue = max === "" ? NaN : max;
+        const stepValue = step === "" ? NaN : step;
 
-      if (!Number.isFinite(minValue) || !Number.isFinite(maxValue)) {
-        setError("Minimum and maximum must be numbers.");
-        return;
-      }
-      if (minValue < 0) {
-        setError("Minimum must be zero or greater.");
-        return;
-      }
-      if (minValue > maxValue) {
-        setError("Minimum must not be greater than maximum.");
-        return;
-      }
-      if (!Number.isFinite(stepValue) || stepValue <= 0) {
-        setError("Increment must be a positive number.");
-        return;
-      }
+        if (!Number.isFinite(minValue) || !Number.isFinite(maxValue)) {
+          setError("Minimum and maximum must be numbers.");
+          return;
+        }
+        if (minValue < 0) {
+          setError("Minimum must be zero or greater.");
+          return;
+        }
+        if (minValue > maxValue) {
+          setError("Minimum must not be greater than maximum.");
+          return;
+        }
+        if (!Number.isFinite(stepValue) || stepValue <= 0) {
+          setError("Increment must be a positive number.");
+          return;
+        }
 
-      onAddCategory({
-        key,
-        name: trimmedName,
-        description: trimmedDescription,
-        type: "numeric",
-        min: minValue,
-        max: maxValue,
-        step: stepValue,
-        initialValue: minValue,
-      });
+        await onAddCategory({
+          key,
+          name: trimmedName,
+          description: trimmedDescription,
+          type: "numeric",
+          min: minValue,
+          max: maxValue,
+          step: stepValue,
+          initialValue: minValue,
+        });
+      }
+    } catch (submissionError) {
+      setError(submissionError instanceof Error ? submissionError.message : "Could not save category.");
+      return;
     }
 
     resetForm();
