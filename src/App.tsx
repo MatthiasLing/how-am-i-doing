@@ -12,6 +12,7 @@ type View = "month" | "year";
 
 export default function App() {
   const [view, setView] = useState<View>("month");
+  const [monthDate, setMonthDate] = useState(() => new Date());
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [vaultPath, setVaultPath] = useState<string | null>();
   const [storageError, setStorageError] = useState("");
@@ -102,9 +103,21 @@ export default function App() {
           onDismiss={() => setStoragePromptDismissed(true)}
         />
       ) : view === "year" ? (
-        <YearView />
+        <YearView
+          hasVault={vaultPath !== null}
+          onSelectMonth={(date) => {
+            setMonthDate(date);
+            setView("month");
+          }}
+          vaultPath={vaultPath}
+        />
       ) : (
-        <MonthView categories={categories} hasVault={vaultPath !== null} vaultPath={vaultPath} />
+        <MonthView
+          categories={categories}
+          date={monthDate}
+          hasVault={vaultPath !== null}
+          vaultPath={vaultPath}
+        />
       )}
     </main>
   );

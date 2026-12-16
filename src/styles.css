@@ -653,6 +653,67 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   border-radius: 0.25rem;
 }
 
+.year-grid {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  grid-template-columns: repeat(4, minmax(0, 8.75rem));
+  justify-content: center;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.year-month {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: -0.4rem;
+  padding: 0.4rem;
+  border-radius: 0.5rem;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+}
+
+button.year-month:hover,
+button.year-month:focus-visible {
+  background: color-mix(in srgb, var(--color-page), var(--color-accent) 16%);
+  outline: none;
+}
+
+.year-month-label {
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.year-month-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.2rem;
+  width: 100%;
+}
+
+.year-day {
+  aspect-ratio: 1;
+  border-radius: 0.15rem;
+}
+
+.year-day.has-score {
+  background: var(--score-color);
+}
+
+.year-day.unscored {
+  background: var(--color-calendar-empty);
+}
+
+.year-day.empty {
+  visibility: hidden;
+}
+
 .placeholder {
   display: flex;
   flex: 1;
@@ -794,6 +855,10 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 
   .month-layout {
     grid-template-columns: 1fr;
+  }
+
+  .year-grid {
+    grid-template-columns: repeat(2, minmax(0, 8.75rem));
   }
 }
 
