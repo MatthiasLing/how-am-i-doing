@@ -9,7 +9,6 @@ import MonthView from "./views/MonthView";
 import YearView from "./views/YearView";
 
 type View = "month" | "year";
-
 export default function App() {
   const [view, setView] = useState<View>("month");
   const [monthDate, setMonthDate] = useState(() => new Date());
@@ -122,6 +121,10 @@ export default function App() {
     setView("month");
   }, []);
 
+  const goToToday = useCallback(() => {
+    setMonthDate(new Date());
+  }, []);
+
   if (vaultPath === undefined) {
     return <main className="app-shell"><section className="storage-setup"><p>Loading storage…</p></section></main>;
   }
@@ -176,6 +179,7 @@ export default function App() {
         <YearView
           date={monthDate}
           hasVault={vaultPath !== null}
+          onGoToToday={goToToday}
           onNavigateYear={navigateYear}
           onSelectMonth={selectMonth}
           scoreCategoryKeys={scoreCategoryKeys}
@@ -186,6 +190,7 @@ export default function App() {
           categories={categories}
           date={monthDate}
           hasVault={vaultPath !== null}
+          onGoToToday={goToToday}
           onNavigateMonth={navigateMonth}
           scoreCategoryKeys={scoreCategoryKeys}
           vaultPath={vaultPath}
