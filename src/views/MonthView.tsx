@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import type { Category } from "../categories";
 import DailyEntryPanel from "../components/DailyEntryPanel";
 import { buildCalendarDays, devMaxScore } from "../dev";
@@ -38,6 +38,10 @@ export default function MonthView({
   const [selectedDate, setSelectedDate] = useState(() =>
     formatDate(isCurrentMonth ? today : monthStart),
   );
+  const [liveScores, setLiveScores] = useState<Record<string, number | null>>({});
+  const handleScoreChange = useCallback((score: number | null) => {
+    setLiveScores((current) => ({ ...current, [selectedDate]: score }));
+  }, [selectedDate]);
 
   const days = useMemo(() => {
     const calendarDays = buildCalendarDays(date, !hasVault);
@@ -53,9 +57,14 @@ export default function MonthView({
       if (!day) return day;
       const dayDate = new Date(date.getFullYear(), date.getMonth(), day.day);
       const dateKey = formatDate(dayDate);
-      return { ...day, error: errors.get(dateKey), score: scores.get(dateKey) };
+      const liveScore = liveScores[dateKey];
+      return {
+        ...day,
+        error: errors.get(dateKey),
+        score: liveScore !== undefined ? (liveScore ?? undefined) : scores.get(dateKey),
+      };
     });
-  }, [date, hasVault, rangeDays]);
+  }, [date, hasVault, liveScores, rangeDays]);
 
   return (
     <section className="view-panel" aria-labelledby="month-heading">
@@ -112,7 +121,9 @@ export default function MonthView({
           date={selectedDate}
           hasVault={hasVault}
           key={selectedDate}
+          onScoreChange={handleScoreChange}
           vaultPath={vaultPath}
+          scoreCategoryKeys={scoreCategoryKeys}
         />
       </div>
     </section>

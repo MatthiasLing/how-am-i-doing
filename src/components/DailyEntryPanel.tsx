@@ -34,6 +34,23 @@ function formatDateLabel(date: string) {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+function overallScore(
+  categories: Category[],
+  values: Record<string, CategoryValue>,
+  scoreCategoryKeys: string[],
+) {
+  const selectedKeys = scoreCategoryKeys.length > 0 ? new Set(scoreCategoryKeys) : null;
+  const numericValues = categories
+    .filter((category) => category.type === "numeric")
+    .filter((category) => !selectedKeys || selectedKeys.has(category.key))
+    .map((category) => values[category.key])
+    .filter((value): value is number => typeof value === "number");
+
+  return numericValues.length > 0
+    ? numericValues.reduce((sum, value) => sum + value, 0) / numericValues.length
+    : null;
+}
+
 function CategoryEntry({
   category,
   entry,
@@ -142,11 +159,15 @@ export default function DailyEntryPanel({
   date,
   hasVault,
   vaultPath,
+  onScoreChange,
+  scoreCategoryKeys,
 }: {
   categories: Category[];
   date: string;
   hasVault: boolean;
   vaultPath: string | null;
+  onScoreChange?: (score: number | null) => void;
+  scoreCategoryKeys: string[];
 }) {
   const [loadedEntry, setLoadedEntry] = useState<LoadedDay | null | LoadError | undefined>(undefined);
   const [dirty, setDirty] = useState(false);
@@ -154,6 +175,16 @@ export default function DailyEntryPanel({
   const markDirty = useCallback(() => setDirty(true), []);
   const loadedScores = loadedEntry && "data" in loadedEntry ? loadedEntry.data.scores : undefined;
   const entries = useCategoryEntries(categories, loadedScores, markDirty);
+
+  useEffect(() => {
+    onScoreChange?.(
+      overallScore(
+        categories,
+        Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, entry.value])),
+        scoreCategoryKeys,
+      ),
+    );
+  }, [categories, entries, onScoreChange, scoreCategoryKeys]);
 
   useEffect(() => {
     if (!hasVault || !vaultPath) {
