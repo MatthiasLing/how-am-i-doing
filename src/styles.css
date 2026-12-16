@@ -665,6 +665,10 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   transition: none;
 }
 
+.period-track.settling {
+  animation: none;
+}
+
 @keyframes period-track-next {
   from { transform: translateX(-66.666666%); }
   to { transform: translateX(-33.333333%); }
@@ -686,6 +690,10 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 
 .period-content.dragging {
   transition: none;
+}
+
+.period-content.settling {
+  animation: none;
 }
 
 .period-content.next {

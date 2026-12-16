@@ -32,7 +32,7 @@ export default function YearView({
   const year = date.getFullYear();
   const goToPreviousYear = useCallback(() => onNavigateYear(-1), [onNavigateYear]);
   const goToNextYear = useCallback(() => onNavigateYear(1), [onNavigateYear]);
-  const { isDragging, periodStyle, ...periodNavigation } = usePeriodNavigation(goToNextYear, goToPreviousYear);
+  const { isDragging, isSettling, periodStyle, ...periodNavigation } = usePeriodNavigation(goToNextYear, goToPreviousYear);
   const rangeDays = useRangeDays(
     new Date(year, 0, 1),
     new Date(year, 11, 31),
@@ -66,7 +66,7 @@ export default function YearView({
       />
       <div className="period-viewport" {...periodNavigation}>
         <div
-          className={`period-content ${periodDirection}${isDragging ? " dragging" : ""}`}
+        className={`period-content ${periodDirection}${isDragging ? " dragging" : ""}${isSettling ? " settling" : ""}`}
           key={date.getTime()}
           style={periodStyle}
         >

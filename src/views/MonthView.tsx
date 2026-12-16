@@ -118,7 +118,7 @@ export default function MonthView({
   }, [selectedDate]);
   const goToPreviousMonth = useCallback(() => onNavigateMonth(-1), [onNavigateMonth]);
   const goToNextMonth = useCallback(() => onNavigateMonth(1), [onNavigateMonth]);
-  const { dragOffset, isDragging, ...periodNavigation } = usePeriodNavigation(goToNextMonth, goToPreviousMonth);
+  const { dragOffset, isDragging, isSettling, ...periodNavigation } = usePeriodNavigation(goToNextMonth, goToPreviousMonth);
   const periodIndex = date.getFullYear() * 12 + date.getMonth();
 
   const days = useMemo(() => {
@@ -176,7 +176,7 @@ export default function MonthView({
       <div className="month-layout">
         <div className="period-viewport" {...periodNavigation}>
           <div
-            className={`period-track ${periodDirection}${isDragging ? " dragging" : ""}`}
+            className={`period-track ${periodDirection}${isDragging ? " dragging" : ""}${isSettling ? " settling" : ""}`}
             key={periodIndex}
             style={{ transform: `translateX(calc(-33.333333% + ${dragOffset}px))` }}
           >

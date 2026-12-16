@@ -3,28 +3,29 @@ import { useCallback, useRef, useState, type CSSProperties, type TouchEvent, typ
 export function usePeriodNavigation(onNext: () => void, onPrevious: () => void) {
   const touchStart = useRef<{ x: number; y: number; width: number } | null>(null);
   const wheelDistance = useRef(0);
+  const wheelCommitted = useRef(false);
+  const wheelEndTimer = useRef<number | null>(null);
   const gestureLocked = useRef(false);
   const [dragOffset, setDragOffset] = useState(0);
+  const [isSettling, setIsSettling] = useState(false);
 
   const navigate = useCallback((direction: -1 | 1) => {
     if (gestureLocked.current) return;
 
-    gestureLocked.current = true;
     if (direction === -1) onPrevious();
     else onNext();
-    window.setTimeout(() => {
-      gestureLocked.current = false;
-    }, 650);
   }, [onNext, onPrevious]);
 
   const handleWheel = useCallback((event: WheelEvent<HTMLElement>) => {
-    if (gestureLocked.current) {
-      wheelDistance.current = 0;
-      return;
-    }
-
     const horizontalDelta = event.shiftKey ? event.deltaY : event.deltaX;
     if (horizontalDelta === 0) return;
+
+    if (wheelEndTimer.current !== null) window.clearTimeout(wheelEndTimer.current);
+    wheelEndTimer.current = window.setTimeout(() => {
+      wheelDistance.current = 0;
+      wheelCommitted.current = false;
+    }, 180);
+    if (wheelCommitted.current) return;
 
     wheelDistance.current += horizontalDelta;
     if (Math.abs(wheelDistance.current) < 35) return;
@@ -32,10 +33,13 @@ export function usePeriodNavigation(onNext: () => void, onPrevious: () => void) 
     event.preventDefault();
     const direction = wheelDistance.current > 0 ? 1 : -1;
     wheelDistance.current = 0;
+    wheelCommitted.current = true;
     navigate(direction);
   }, [navigate]);
 
   const handleTouchStart = useCallback((event: TouchEvent<HTMLElement>) => {
+    if (gestureLocked.current) return;
+
     const touch = event.touches[0];
     if (!touch) return;
 
@@ -63,13 +67,28 @@ export function usePeriodNavigation(onNext: () => void, onPrevious: () => void) 
   const handleTouchEnd = useCallback((event: TouchEvent<HTMLElement>) => {
     if (!touchStart.current) return;
 
-    const distance = event.changedTouches[0].clientX - touchStart.current.x;
-    const threshold = touchStart.current.width * 0.5;
-    touchStart.current = null;
-    setDragOffset(0);
-    if (Math.abs(distance) < threshold) return;
+    const touch = event.changedTouches[0];
+    if (!touch) return;
 
-    navigate(distance < 0 ? 1 : -1);
+    const { width } = touchStart.current;
+    const distance = touch.clientX - touchStart.current.x;
+    const threshold = width * 0.5;
+    touchStart.current = null;
+    if (Math.abs(distance) < threshold) {
+      setDragOffset(0);
+      return;
+    }
+
+    const direction = distance < 0 ? 1 : -1;
+    gestureLocked.current = true;
+    setIsSettling(true);
+    setDragOffset(direction * width);
+    window.setTimeout(() => {
+      navigate(direction);
+      setDragOffset(0);
+      setIsSettling(false);
+      gestureLocked.current = false;
+    }, 560);
   }, [navigate]);
 
   return {
@@ -78,8 +97,9 @@ export function usePeriodNavigation(onNext: () => void, onPrevious: () => void) 
     onTouchStart: handleTouchStart,
     onWheel: handleWheel,
     dragOffset,
+    isSettling,
     periodStyle: { transform: `translateX(${dragOffset}px)` } as CSSProperties,
-    isDragging: dragOffset !== 0,
+    isDragging: dragOffset !== 0 && !isSettling,
   };
 }
 
