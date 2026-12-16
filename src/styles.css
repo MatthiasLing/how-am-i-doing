@@ -678,7 +678,7 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 
 button.year-month:hover,
 button.year-month:focus-visible {
-  background: var(--color-page);
+  background: color-mix(in srgb, var(--color-page), var(--color-accent) 16%);
   outline: none;
 }
 
