@@ -243,7 +243,9 @@ export default function DailyEntryPanel({
   }, [saveEntry]);
 
   useEffect(() => () => {
-    if (dirty) void saveEntryRef.current(journalBody.current);
+    if (!dirty) return;
+    if (editorRef.current) editorRef.current.save();
+    else void saveEntryRef.current(journalBody.current);
   }, [dirty]);
 
   useEffect(() => {

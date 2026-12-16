@@ -1,7 +1,7 @@
 import { forwardRef, useImperativeHandle } from "react";
 import { Editor, defaultValueCtx, rootCtx } from "@milkdown/core";
 import { commonmark } from "@milkdown/preset-commonmark";
-import { listener, listenerCtx } from "@milkdown/plugin-listener";
+import { listener, listenerConfigCtx, listenerCtx } from "@milkdown/plugin-listener";
 import { Milkdown, MilkdownProvider, useEditor, useInstance } from "@milkdown/react";
 import { getMarkdown } from "@milkdown/utils";
 import { nord } from "@milkdown/theme-nord";
@@ -30,6 +30,7 @@ const JournalEditorContent = forwardRef<JournalEditorHandle, JournalEditorProps>
     .use(commonmark)
     .use(listener)
     .config((ctx) => {
+      ctx.set(listenerConfigCtx, { debounce: 0 });
       ctx.get(listenerCtx).markdownUpdated((_ctx, markdown) => onChange(markdown));
     }), [initialValue, onChange]);
   const [loading, getEditor] = useInstance();
