@@ -178,6 +178,10 @@ export default function DailyEntryPanel({
   const journalBody = useRef("");
   const editorRef = useRef<JournalEditorHandle>(null);
   const markDirty = useCallback(() => setDirty(true), []);
+  const updateJournal = useCallback((body: string) => {
+    journalBody.current = body;
+    markDirty();
+  }, [markDirty]);
   const loadedScores = loadedEntry && "data" in loadedEntry ? loadedEntry.data.scores : undefined;
   const entries = useCategoryEntries(categories, loadedScores, markDirty);
 
@@ -325,7 +329,7 @@ export default function DailyEntryPanel({
                 </div>
                 <JournalEditor
                   initialValue={journalBody.current}
-                  onChange={markDirty}
+                  onChange={updateJournal}
                   onSave={saveJournal}
                   ref={editorRef}
                 />
@@ -337,7 +341,7 @@ export default function DailyEntryPanel({
       {!editorOpen && (
         <JournalEditor
           initialValue={journalBody.current}
-          onChange={markDirty}
+          onChange={updateJournal}
           onSave={saveJournal}
           ref={editorRef}
         />
