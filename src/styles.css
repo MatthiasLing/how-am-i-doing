@@ -93,19 +93,48 @@ button:not(.calendar-day):hover {
 .period-navigation {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.75rem;
   margin-bottom: 1.5rem;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
 }
 
-.period-navigation-button {
-  display: grid;
-  width: 2.25rem;
-  height: 2.25rem;
-  padding: 0;
-  place-items: center;
-  font-size: 1.25rem;
-  line-height: 1;
+.period-label {
+  animation: period-label-enter 180ms ease both;
+}
+
+@keyframes period-label-enter {
+  from {
+    opacity: 0;
+    transform: translateX(0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.period-navigation-hint {
+  color: var(--color-muted-light);
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+.period-today-button {
+  margin-left: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  color: var(--color-muted);
+  background: transparent;
+  font-size: 0.75rem;
+}
+
+.period-today-button:hover,
+.period-today-button:focus-visible {
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-page), var(--color-accent) 10%);
+  outline: none;
 }
 
 h1,
@@ -590,11 +619,91 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-height: 0;
   padding: 1.5rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
   background: var(--color-surface);
   box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+
+.period-content {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation-fill-mode: both;
+  transition: transform 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.period-track {
+  display: flex;
+  width: 300%;
+  min-height: 0;
+  flex: 1;
+  transform: translateX(-33.333333%);
+  transition: transform 560ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.period-track .calendar-card {
+  flex: 0 0 33.333333%;
+}
+
+.period-track.next {
+  animation: period-track-previous 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.period-track.previous {
+  animation: period-track-next 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.period-track.dragging {
+  animation: none;
+  transition: none;
+}
+
+@keyframes period-track-next {
+  from { transform: translateX(-66.666666%); }
+  to { transform: translateX(-33.333333%); }
+}
+
+@keyframes period-track-previous {
+  from { transform: translateX(0); }
+  to { transform: translateX(-33.333333%); }
+}
+
+.period-viewport {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.period-content.dragging {
+  transition: none;
+}
+
+.period-content.next {
+  animation-name: period-slide-previous;
+}
+
+.period-content.previous {
+  animation-name: period-slide-next;
+}
+
+@keyframes period-slide-next {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes period-slide-previous {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
 }
 
 .app-header {
@@ -611,16 +720,26 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 
 .calendar-card {
   display: flex;
+  height: 100%;
+  align-items: center;
   flex-direction: column;
   min-width: 0;
   padding: 0.5rem;
+  --calendar-grid-width: min(100%, calc((100dvh - 22rem) * 1.1667));
 }
 
 .weekday-row,
 .calendar-grid {
   display: grid;
+  width: var(--calendar-grid-width);
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.5rem;
+}
+
+.calendar-grid {
+  aspect-ratio: 7 / 6;
+  flex: 0 1 auto;
+  grid-auto-rows: minmax(0, 1fr);
 }
 
 .weekday-row {
@@ -635,12 +754,14 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 
 .calendar-day {
   display: flex;
+  align-self: start;
   aspect-ratio: 1;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   gap: 0.25rem;
   min-width: 0;
+  width: 100%;
   padding: 0.4rem;
   border: 1px solid transparent;
   border-radius: var(--radius-tile);
@@ -968,6 +1089,40 @@ button.year-month:focus-visible {
 
   .year-grid {
     grid-template-columns: repeat(2, minmax(0, 8.75rem));
+  }
+}
+
+@media (max-height: 800px) {
+  .app-shell {
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .view-panel {
+    padding: 1rem;
+  }
+
+  .calendar-card {
+    padding: 0.25rem;
+    --calendar-grid-width: min(100%, calc((100dvh - 18rem) * 1.1667));
+  }
+
+  .weekday-row,
+  .calendar-grid {
+    gap: 0.3rem;
+  }
+
+  .weekday-row {
+    margin-bottom: 0.4rem;
+  }
+
+  .calendar-day {
+    padding: 0.2rem;
+    font-size: 0.75rem;
+  }
+
+  .entry-panel {
+    padding: 1.25rem;
   }
 }
 

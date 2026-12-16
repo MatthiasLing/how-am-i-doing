@@ -9,10 +9,12 @@ import MonthView from "./views/MonthView";
 import YearView from "./views/YearView";
 
 type View = "month" | "year";
+type PeriodDirection = "next" | "previous";
 
 export default function App() {
   const [view, setView] = useState<View>("month");
   const [monthDate, setMonthDate] = useState(() => new Date());
+  const [periodDirection, setPeriodDirection] = useState<PeriodDirection>("next");
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [scoreCategoryKeys, setScoreCategoryKeys] = useState<string[]>([]);
   const [config, setConfig] = useState<StoredConfig | null>(null);
@@ -110,16 +112,23 @@ export default function App() {
   }, []);
 
   const navigateMonth = useCallback((offset: number) => {
+    setPeriodDirection(offset >= 0 ? "next" : "previous");
     setMonthDate((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
   }, []);
 
   const navigateYear = useCallback((offset: number) => {
+    setPeriodDirection(offset >= 0 ? "next" : "previous");
     setMonthDate((current) => new Date(current.getFullYear() + offset, current.getMonth(), 1));
   }, []);
 
   const selectMonth = useCallback((date: Date) => {
     setMonthDate(date);
     setView("month");
+  }, []);
+
+  const goToToday = useCallback(() => {
+    setPeriodDirection("next");
+    setMonthDate(new Date());
   }, []);
 
   if (vaultPath === undefined) {
@@ -176,8 +185,10 @@ export default function App() {
         <YearView
           date={monthDate}
           hasVault={vaultPath !== null}
+          onGoToToday={goToToday}
           onNavigateYear={navigateYear}
           onSelectMonth={selectMonth}
+          periodDirection={periodDirection}
           scoreCategoryKeys={scoreCategoryKeys}
           vaultPath={vaultPath}
         />
@@ -186,7 +197,9 @@ export default function App() {
           categories={categories}
           date={monthDate}
           hasVault={vaultPath !== null}
+          onGoToToday={goToToday}
           onNavigateMonth={navigateMonth}
+          periodDirection={periodDirection}
           scoreCategoryKeys={scoreCategoryKeys}
           vaultPath={vaultPath}
         />

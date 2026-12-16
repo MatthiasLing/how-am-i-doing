@@ -1,4 +1,5 @@
 import { useCallback, useMemo, type CSSProperties } from "react";
+import PeriodNavigation, { usePeriodNavigation } from "../components/PeriodNavigation";
 import { buildCalendarDays } from "../dev";
 import { formatDate, useRangeDays } from "../range";
 import { scoreColor } from "../scores";
@@ -12,21 +13,26 @@ const monthLabel = new Intl.DateTimeFormat(undefined, { month: "short" });
 export default function YearView({
   date,
   hasVault,
+  onGoToToday,
   onNavigateYear,
   onSelectMonth,
+  periodDirection,
   vaultPath,
   scoreCategoryKeys,
 }: {
   date: Date;
   hasVault: boolean;
+  onGoToToday: () => void;
   onNavigateYear: (offset: number) => void;
   onSelectMonth: (date: Date) => void;
+  periodDirection: "next" | "previous";
   vaultPath: string | null;
   scoreCategoryKeys: string[];
 }) {
   const year = date.getFullYear();
   const goToPreviousYear = useCallback(() => onNavigateYear(-1), [onNavigateYear]);
   const goToNextYear = useCallback(() => onNavigateYear(1), [onNavigateYear]);
+  const { isDragging, periodStyle, ...periodNavigation } = usePeriodNavigation(goToNextYear, goToPreviousYear);
   const rangeDays = useRangeDays(
     new Date(year, 0, 1),
     new Date(year, 11, 31),
@@ -52,26 +58,19 @@ export default function YearView({
 
   return (
     <section className="view-panel" aria-labelledby="year-heading">
-      <div className="period-navigation">
-        <button
-          aria-label="Previous year"
-          className="period-navigation-button"
-          onClick={goToPreviousYear}
-          type="button"
+      <PeriodNavigation
+        isCurrent={year === new Date().getFullYear()}
+        label={year}
+        labelId="year-heading"
+        onToday={onGoToToday}
+      />
+      <div className="period-viewport" {...periodNavigation}>
+        <div
+          className={`period-content ${periodDirection}${isDragging ? " dragging" : ""}`}
+          key={date.getTime()}
+          style={periodStyle}
         >
-          ←
-        </button>
-        <p className="period-label" id="year-heading">{year}</p>
-        <button
-          aria-label="Next year"
-          className="period-navigation-button"
-          onClick={goToNextYear}
-          type="button"
-        >
-          →
-        </button>
-      </div>
-      <div className="year-grid">
+        <div className="year-grid">
         {months.map(({ date, days, label }) => (
           <button
             className="year-month"
@@ -102,6 +101,8 @@ export default function YearView({
             </span>
           </button>
         ))}
+        </div>
+        </div>
       </div>
     </section>
   );

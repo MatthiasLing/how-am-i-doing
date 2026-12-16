@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Category } from "../categories";
 import DailyEntryPanel from "../components/DailyEntryPanel";
+import PeriodNavigation, { usePeriodNavigation } from "../components/PeriodNavigation";
 import { buildCalendarDays, devMaxScore } from "../dev";
 import { formatDate, useRangeDays } from "../range";
 import { scoreColor } from "../scores";
@@ -13,18 +14,86 @@ const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const legendScores = [0, 2.5, 5, 7.5, devMaxScore];
 const today = new Date();
 
+function CalendarPanel({
+  date,
+  days,
+  isCurrentMonth,
+  monthLabel,
+  onSelectDate,
+  selectedDate,
+}: {
+  date: Date;
+  days: ReturnType<typeof buildCalendarDays>;
+  isCurrentMonth: boolean;
+  monthLabel: string;
+  onSelectDate: (date: string) => void;
+  selectedDate: string;
+}) {
+  return (
+    <section className="calendar-card" aria-label={`${monthLabel} calendar`}>
+      <div className="weekday-row" aria-hidden="true">
+        {weekdays.map((weekday) => <span key={weekday}>{weekday}</span>)}
+      </div>
+      <div className="calendar-grid">
+        {days.map((value, index) => {
+          if (!value) return <span className="calendar-day empty" key={`empty-${index}`} />;
+
+          const { day, error, score } = value;
+          const dateKey = formatDate(new Date(date.getFullYear(), date.getMonth(), day));
+          const hasScore = score !== undefined;
+          const hasError = error !== undefined;
+          const isToday = isCurrentMonth && day === today.getDate();
+          const isSelected = selectedDate === dateKey;
+          const className = `calendar-day ${hasScore ? "has-score" : "unscored"}${hasError ? " invalid" : ""}${isToday ? " today" : ""}${isSelected ? " selected-day" : ""}`;
+          const style: ScoreStyle | undefined = hasScore
+            ? { "--score-color": scoreColor(score) }
+            : undefined;
+
+          return (
+            <button
+              className={className}
+              key={day}
+              style={style}
+              type="button"
+              aria-current={isToday ? "date" : undefined}
+              aria-label={`${monthLabel}, ${day}${hasError ? ", invalid entry" : hasScore ? `, score ${score}` : ", no score"}`}
+              onClick={() => onSelectDate(dateKey)}
+              title={hasError ? "This entry could not be read." : undefined}
+            >
+              <span className="day-number" aria-hidden="true">{day}</span>
+              {hasScore && <span className="day-score" aria-hidden="true">{score}</span>}
+              {hasError && <span className="day-warning" aria-hidden="true">!</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div className="calendar-legend" aria-label="Score legend">
+        <span className="legend-scale" aria-hidden="true">
+          {legendScores.map((score) => (
+            <i key={score} style={{ backgroundColor: scoreColor(score) }} />
+          ))}
+        </span>
+      </div>
+    </section>
+  );
+}
+
 export default function MonthView({
   categories,
   date,
   hasVault,
+  onGoToToday,
   onNavigateMonth,
+  periodDirection,
   vaultPath,
   scoreCategoryKeys,
 }: {
   categories: Category[];
   date: Date;
   hasVault: boolean;
+  onGoToToday: () => void;
   onNavigateMonth: (offset: number) => void;
+  periodDirection: "next" | "previous";
   vaultPath: string | null;
   scoreCategoryKeys: string[];
 }) {
@@ -49,6 +118,8 @@ export default function MonthView({
   }, [selectedDate]);
   const goToPreviousMonth = useCallback(() => onNavigateMonth(-1), [onNavigateMonth]);
   const goToNextMonth = useCallback(() => onNavigateMonth(1), [onNavigateMonth]);
+  const { dragOffset, isDragging, ...periodNavigation } = usePeriodNavigation(goToNextMonth, goToPreviousMonth);
+  const periodIndex = date.getFullYear() * 12 + date.getMonth();
 
   const days = useMemo(() => {
     const calendarDays = buildCalendarDays(date, !hasVault);
@@ -72,75 +143,48 @@ export default function MonthView({
       };
     });
   }, [date, hasVault, liveScores, rangeDays]);
+  const previousDate = new Date(date.getFullYear(), date.getMonth() - 1, 1);
+  const nextDate = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+  const previousDays = useMemo(
+    () => buildCalendarDays(previousDate, !hasVault),
+    [hasVault, previousDate.getFullYear(), previousDate.getMonth()],
+  );
+  const nextDays = useMemo(
+    () => buildCalendarDays(nextDate, !hasVault),
+    [hasVault, nextDate.getFullYear(), nextDate.getMonth()],
+  );
+  const calendarPanel = useCallback((panelDate: Date, panelDays: ReturnType<typeof buildCalendarDays>) => (
+    <CalendarPanel
+      date={panelDate}
+      days={panelDays}
+      isCurrentMonth={today.getFullYear() === panelDate.getFullYear() && today.getMonth() === panelDate.getMonth()}
+      monthLabel={new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(panelDate)}
+      onSelectDate={setSelectedDate}
+      selectedDate={selectedDate}
+    />
+  ), [selectedDate]);
 
   return (
     <section className="view-panel" aria-labelledby="month-heading">
-      <div className="period-navigation">
-        <button
-          aria-label="Previous month"
-          className="period-navigation-button"
-          onClick={goToPreviousMonth}
-          type="button"
-        >
-          ←
-        </button>
-        <p className="period-label" id="month-heading">{monthLabel}</p>
-        <button
-          aria-label="Next month"
-          className="period-navigation-button"
-          onClick={goToNextMonth}
-          type="button"
-        >
-          →
-        </button>
-      </div>
+      <PeriodNavigation
+        isCurrent={isCurrentMonth}
+        label={monthLabel}
+        labelId="month-heading"
+        onToday={onGoToToday}
+      />
 
       <div className="month-layout">
-        <section className="calendar-card" aria-label={`${monthLabel} calendar`}>
-          <div className="weekday-row" aria-hidden="true">
-            {weekdays.map((weekday) => <span key={weekday}>{weekday}</span>)}
+        <div className="period-viewport" {...periodNavigation}>
+          <div
+            className={`period-track ${periodDirection}${isDragging ? " dragging" : ""}`}
+            key={periodIndex}
+            style={{ transform: `translateX(calc(-33.333333% + ${dragOffset}px))` }}
+          >
+            {calendarPanel(previousDate, previousDays)}
+            {calendarPanel(date, days)}
+            {calendarPanel(nextDate, nextDays)}
           </div>
-          <div className="calendar-grid">
-            {days.map((value, index) => {
-              if (!value) return <span className="calendar-day empty" key={`empty-${index}`} />;
-
-              const { day, error, score } = value;
-              const dateKey = formatDate(new Date(date.getFullYear(), date.getMonth(), day));
-              const hasScore = score !== undefined;
-              const hasError = error !== undefined;
-              const isToday = isCurrentMonth && day === today.getDate();
-              const isSelected = selectedDate === dateKey;
-              const className = `calendar-day ${hasScore ? "has-score" : "unscored"}${hasError ? " invalid" : ""}${isToday ? " today" : ""}${isSelected ? " selected-day" : ""}`;
-              const style: ScoreStyle | undefined = hasScore
-                ? { "--score-color": scoreColor(score) }
-                : undefined;
-
-              return (
-                <button
-                  className={className}
-                  key={day}
-                  style={style}
-                  type="button"
-                  aria-current={isToday ? "date" : undefined}
-                  aria-label={`${monthLabel}, ${day}${hasError ? ", invalid entry" : hasScore ? `, score ${score}` : ", no score"}`}
-                  onClick={() => setSelectedDate(dateKey)}
-                  title={hasError ? "This entry could not be read." : undefined}
-                >
-                  <span className="day-number" aria-hidden="true">{day}</span>
-                  {hasScore && <span className="day-score" aria-hidden="true">{score}</span>}
-                  {hasError && <span className="day-warning" aria-hidden="true">!</span>}
-                </button>
-              );
-            })}
-          </div>
-          <div className="calendar-legend" aria-label="Score legend">
-            <span className="legend-scale" aria-hidden="true">
-              {legendScores.map((score) => (
-                <i key={score} style={{ backgroundColor: scoreColor(score) }} />
-              ))}
-            </span>
-          </div>
-        </section>
+        </div>
         <DailyEntryPanel
           categories={categories}
           date={selectedDate}
