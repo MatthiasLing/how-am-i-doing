@@ -42,6 +42,7 @@ export default function MonthView({
     year: "numeric",
   }).format(currentDate);
   const [rangeDays, setRangeDays] = useState<RangeDay[] | null>(null);
+  const [selectedDate, setSelectedDate] = useState(() => formatDate(currentDate));
 
   useEffect(() => {
     if (!hasVault || !vaultPath) {
@@ -98,10 +99,12 @@ export default function MonthView({
               if (!value) return <span className="calendar-day empty" key={`empty-${index}`} />;
 
               const { day, error, score } = value;
+              const dateKey = formatDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), day));
               const hasScore = score !== undefined;
               const hasError = error !== undefined;
               const isToday = day === currentDate.getDate();
-              const className = `calendar-day ${hasScore ? "has-score" : "unscored"}${hasError ? " invalid" : ""}${isToday ? " today" : ""}`;
+              const isSelected = selectedDate === dateKey;
+              const className = `calendar-day ${hasScore ? "has-score" : "unscored"}${hasError ? " invalid" : ""}${isToday ? " today" : ""}${isSelected ? " selected-day" : ""}`;
               const style: ScoreStyle | undefined = hasScore
                 ? { "--score-color": scoreScale(score / devMaxScore).hex() }
                 : undefined;
@@ -114,6 +117,7 @@ export default function MonthView({
                   type="button"
                   aria-current={isToday ? "date" : undefined}
                   aria-label={`${monthLabel}, ${day}${hasError ? ", invalid entry" : hasScore ? `, score ${score}` : ", no score"}`}
+                  onClick={() => setSelectedDate(dateKey)}
                   title={hasError ? "This entry could not be read." : undefined}
                 >
                   <span className="day-number" aria-hidden="true">{day}</span>
@@ -131,7 +135,13 @@ export default function MonthView({
             </span>
           </div>
         </section>
-        <DailyEntryPanel categories={categories} hasVault={hasVault} vaultPath={vaultPath} />
+        <DailyEntryPanel
+          categories={categories}
+          date={selectedDate}
+          hasVault={hasVault}
+          key={selectedDate}
+          vaultPath={vaultPath}
+        />
       </div>
     </section>
   );

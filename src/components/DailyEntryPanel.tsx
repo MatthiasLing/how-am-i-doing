@@ -8,7 +8,7 @@ type ScoreStyle = CSSProperties & {
   "--score-color"?: string;
 };
 
-type CategoryValue = number | boolean;
+type CategoryValue = number | boolean | undefined;
 type CategoryEntryState = {
   value: CategoryValue;
   onChange: (value: CategoryValue) => void;
@@ -25,11 +25,11 @@ const scoreColors = ["#f17e7e", "#f4e7b9", "#407755"];
 const scoreScale = chroma.scale(scoreColors).mode("lch");
 const showDevData = import.meta.env.DEV;
 
-function todayDate() {
-  const date = new Date();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
+function formatDateLabel(date: string) {
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
 }
 
 function CategoryEntry({
@@ -52,7 +52,9 @@ function CategoryEntry({
           <span>{category.name}</span>
           {category.description && <p className="category-description">{category.description}</p>}
         </div>
-        <output>{category.type === "numeric" ? value : value ? "Yes" : "No"}</output>
+        <output>
+          {value === undefined ? "—" : category.type === "numeric" ? value : value ? "Yes" : "No"}
+        </output>
       </div>
 
       {category.type === "numeric" ? (
@@ -68,7 +70,7 @@ function CategoryEntry({
                 aria-label={`${category.name}, score ${score}`}
                 className={value === score ? "score-option selected" : "score-option"}
                 key={score}
-                onClick={() => onChange(score)}
+                onClick={() => onChange(value === score ? undefined : score)}
                 role="radio"
                 style={{ "--score-color": scoreScale(progress).hex() } as ScoreStyle}
                 type="button"
@@ -85,7 +87,7 @@ function CategoryEntry({
               aria-checked={value === selectedValue}
               className={value === selectedValue ? "boolean-option selected" : "boolean-option"}
               key={String(selectedValue)}
-              onClick={() => onChange(selectedValue)}
+              onClick={() => onChange(value === selectedValue ? undefined : selectedValue)}
               role="radio"
               type="button"
             >
@@ -103,14 +105,13 @@ function useCategoryEntries(
   loadedValues?: Record<string, boolean | number | null>,
 ) {
   const [values, setValues] = useState<Record<string, CategoryValue>>(
-    () => Object.fromEntries(categories.map((category) => [category.key, category.initialValue])),
+    () => Object.fromEntries(categories.map((category) => [category.key, undefined])),
   );
   useEffect(() => {
-    if (!loadedValues) return;
     setValues(Object.fromEntries(
       categories.map((category) => [
         category.key,
-        loadedValues[category.key] ?? category.initialValue,
+        loadedValues?.[category.key] ?? undefined,
       ]),
     ));
   }, [categories, loadedValues]);
@@ -123,7 +124,7 @@ function useCategoryEntries(
       categories.map((category) => [
         category.key,
         {
-          value: values[category.key] ?? category.initialValue,
+          value: values[category.key],
           onChange: (value: CategoryValue) => setCategoryValue(category.key, value),
         },
       ]),
@@ -134,10 +135,12 @@ function useCategoryEntries(
 
 export default function DailyEntryPanel({
   categories,
+  date,
   hasVault,
   vaultPath,
 }: {
   categories: Category[];
+  date: string;
   hasVault: boolean;
   vaultPath: string | null;
 }) {
@@ -151,7 +154,6 @@ export default function DailyEntryPanel({
       return;
     }
 
-    const date = todayDate();
     let active = true;
     invoke<LoadedDay | null>("load_day", { date, vaultPath })
       .then((entry) => active && setLoadedEntry(entry))
@@ -160,13 +162,15 @@ export default function DailyEntryPanel({
     return () => {
       active = false;
     };
-  }, [hasVault, vaultPath]);
+  }, [date, hasVault, vaultPath]);
+
+  const dateLabel = formatDateLabel(date);
 
   if (hasVault && loadedEntry === undefined) {
     return (
       <section className="placeholder entry-placeholder" aria-label="Daily entry placeholder">
-        <p className="date-label">Today</p>
-        <span>Loading today’s entry…</span>
+        <p className="date-label">{dateLabel}</p>
+        <span>Loading entry…</span>
       </section>
     );
   }
@@ -174,18 +178,9 @@ export default function DailyEntryPanel({
   if (hasVault && loadedEntry && "error" in loadedEntry) {
     return (
       <section className="placeholder entry-placeholder" aria-label="Daily entry error">
-        <p className="date-label">Today</p>
-        <span>Today’s entry could not be read</span>
-        <small>Check the entry file for formatting or schema errors.</small>
-      </section>
-    );
-  }
-
-  if (hasVault && loadedEntry === null) {
-    return (
-      <section className="placeholder entry-placeholder" aria-label="Daily entry placeholder">
-        <p className="date-label">Today</p>
-        <span>No entry for today</span>
+        <p className="date-label">{dateLabel}</p>
+        <span>Entry could not be read</span>
+        <small>{loadedEntry.error}</small>
       </section>
     );
   }
@@ -193,7 +188,7 @@ export default function DailyEntryPanel({
   if (!showDevData && !hasVault) {
     return (
       <section className="placeholder entry-placeholder" aria-label="Daily entry placeholder">
-        <p className="date-label">Today</p>
+        <p className="date-label">{dateLabel}</p>
         <span>Daily entry placeholder</span>
         <small>Scores and the journal editor will live here.</small>
       </section>
@@ -202,7 +197,7 @@ export default function DailyEntryPanel({
 
   return (
     <section className="entry-panel" aria-label="Daily entry">
-      <p className="date-label">Today</p>
+      <p className="date-label">{dateLabel}</p>
       <div className="category-list">
         {categories.map((category) => (
           <CategoryEntry
