@@ -161,7 +161,11 @@ export default function App() {
         />
       ) : view === "year" ? (
         <YearView
+          date={monthDate}
           hasVault={vaultPath !== null}
+          onNavigateYear={(offset) => {
+            setMonthDate((current) => new Date(current.getFullYear() + offset, current.getMonth(), 1));
+          }}
           onSelectMonth={(date) => {
             setMonthDate(date);
             setView("month");
@@ -174,6 +178,9 @@ export default function App() {
           categories={categories}
           date={monthDate}
           hasVault={vaultPath !== null}
+          onNavigateMonth={(offset) => {
+            setMonthDate((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
+          }}
           scoreCategoryKeys={scoreCategoryKeys}
           vaultPath={vaultPath}
         />

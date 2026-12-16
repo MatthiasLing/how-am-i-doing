@@ -7,21 +7,24 @@ type ScoreStyle = CSSProperties & {
   "--score-color"?: string;
 };
 
-const currentDate = new Date();
 const monthLabel = new Intl.DateTimeFormat(undefined, { month: "short" });
 
 export default function YearView({
+  date,
   hasVault,
+  onNavigateYear,
   onSelectMonth,
   vaultPath,
   scoreCategoryKeys,
 }: {
+  date: Date;
   hasVault: boolean;
+  onNavigateYear: (offset: number) => void;
   onSelectMonth: (date: Date) => void;
   vaultPath: string | null;
   scoreCategoryKeys: string[];
 }) {
-  const year = currentDate.getFullYear();
+  const year = date.getFullYear();
   const rangeDays = useRangeDays(
     new Date(year, 0, 1),
     new Date(year, 11, 31),
@@ -47,7 +50,25 @@ export default function YearView({
 
   return (
     <section className="view-panel" aria-labelledby="year-heading">
-      <p className="period-label" id="year-heading">{year}</p>
+      <div className="period-navigation">
+        <button
+          aria-label="Previous year"
+          className="period-navigation-button"
+          onClick={() => onNavigateYear(-1)}
+          type="button"
+        >
+          ←
+        </button>
+        <p className="period-label" id="year-heading">{year}</p>
+        <button
+          aria-label="Next year"
+          className="period-navigation-button"
+          onClick={() => onNavigateYear(1)}
+          type="button"
+        >
+          →
+        </button>
+      </div>
       <div className="year-grid">
         {months.map(({ date, days, label }) => (
           <button
