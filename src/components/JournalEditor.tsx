@@ -12,7 +12,7 @@ export type JournalEditorHandle = {
 
 type JournalEditorProps = {
   initialValue: string;
-  onChange: (markdown: string) => void;
+  onChange: () => void;
   onSave: (markdown: string) => void;
 };
 
@@ -41,9 +41,7 @@ const JournalEditorContent = forwardRef<JournalEditorHandle, JournalEditorProps>
       onBlur={() => {
         if (!loading) onSave(getEditor().action(getMarkdown()));
       }}
-      onInput={() => {
-        if (!loading) onChange(getEditor().action(getMarkdown()));
-      }}
+      onInput={onChange}
     >
       <Milkdown />
     </div>
