@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import SettingsDialog from "./components/SettingsDialog";
 import StorageSetup from "./components/StorageSetup";
-import { categoriesFromConfig, type Category, type StoredConfig } from "./categories";
+import { categoriesFromConfig, configFromCategories, type Category, type StoredConfig } from "./categories";
 import { initialCategories } from "./dev";
 import MonthView from "./views/MonthView";
 import YearView from "./views/YearView";
@@ -12,7 +12,9 @@ type View = "month" | "year";
 
 export default function App() {
   const [view, setView] = useState<View>("month");
+  const [monthDate, setMonthDate] = useState(() => new Date());
   const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [config, setConfig] = useState<StoredConfig | null>(null);
   const [vaultPath, setVaultPath] = useState<string | null>();
   const [storageError, setStorageError] = useState("");
   const [storagePromptDismissed, setStoragePromptDismissed] = useState(false);
@@ -28,18 +30,27 @@ export default function App() {
 
   useEffect(() => {
     if (!vaultPath) {
-      setCategories(initialCategories);
+      setConfig(null);
       return;
     }
 
-    setCategories([]);
     invoke<StoredConfig>("load_config", { vaultPath })
-      .then((config) => {
+      .then((loadedConfig) => {
         setStorageError("");
-        setCategories(categoriesFromConfig(config));
+        setConfig(loadedConfig);
+        setCategories(categoriesFromConfig(loadedConfig));
       })
       .catch((error: unknown) => setStorageError(String(error)));
   }, [vaultPath]);
+
+  const addCategory = useCallback(async (category: Category) => {
+    if (!config || !vaultPath) throw new Error("The current vault config could not be loaded.");
+
+    const nextConfig = configFromCategories([...categories, category], config);
+    await invoke("save_config", { config: nextConfig, vaultPath });
+    setConfig(nextConfig);
+    setCategories(categoriesFromConfig(nextConfig));
+  }, [categories, config, vaultPath]);
 
   const chooseVault = useCallback(async () => {
     setStorageError("");
@@ -100,7 +111,7 @@ export default function App() {
             </nav>
             <SettingsDialog
               categories={categories}
-              onAddCategory={(category) => setCategories((current) => [...current, category])}
+              onAddCategory={addCategory}
               onChooseVault={chooseVault}
               onDisconnectVault={disconnectVault}
               storageError={storageError}
@@ -117,9 +128,21 @@ export default function App() {
           onDismiss={() => setStoragePromptDismissed(true)}
         />
       ) : view === "year" ? (
-        <YearView />
+        <YearView
+          hasVault={vaultPath !== null}
+          onSelectMonth={(date) => {
+            setMonthDate(date);
+            setView("month");
+          }}
+          vaultPath={vaultPath}
+        />
       ) : (
-        <MonthView categories={categories} hasVault={vaultPath !== null} vaultPath={vaultPath} />
+        <MonthView
+          categories={categories}
+          date={monthDate}
+          hasVault={vaultPath !== null}
+          vaultPath={vaultPath}
+        />
       )}
     </main>
   );

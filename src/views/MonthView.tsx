@@ -1,74 +1,44 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import chroma from "chroma-js";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { Category } from "../categories";
 import DailyEntryPanel from "../components/DailyEntryPanel";
 import { buildCalendarDays, devMaxScore } from "../dev";
+import { formatDate, useRangeDays } from "../range";
+import { scoreColor } from "../scores";
 
 type ScoreStyle = CSSProperties & {
   "--score-color"?: string;
 };
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const scoreColors = ["#f17e7e", "#f4e7b9", "#407755"];
-const scoreScale = chroma.scale(scoreColors).mode("lch");
 const legendScores = [0, 2.5, 5, 7.5, devMaxScore];
-const currentDate = new Date();
-
-type RangeDay = {
-  date: string;
-  hasEntry: boolean;
-  overall: number | null;
-  error: string | null;
-};
-
-function formatDate(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
+const today = new Date();
 
 export default function MonthView({
   categories,
+  date,
   hasVault,
   vaultPath,
 }: {
   categories: Category[];
+  date: Date;
   hasVault: boolean;
   vaultPath: string | null;
 }) {
   const monthLabel = new Intl.DateTimeFormat(undefined, {
     month: "long",
     year: "numeric",
-  }).format(currentDate);
-  const [rangeDays, setRangeDays] = useState<RangeDay[] | null>(null);
-  const [selectedDate, setSelectedDate] = useState(() => formatDate(currentDate));
-
-  useEffect(() => {
-    if (!hasVault || !vaultPath) {
-      setRangeDays(null);
-      return;
-    }
-
-    const start = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-    const end = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
-    let active = true;
-
-    invoke<RangeDay[]>("load_range", {
-      end: formatDate(end),
-      start: formatDate(start),
-      vaultPath,
-    })
-      .then((days) => active && setRangeDays(days))
-      .catch(() => active && setRangeDays([]));
-
-    return () => {
-      active = false;
-    };
-  }, [hasVault, vaultPath]);
+  }).format(date);
+  const monthStart = new Date(date.getFullYear(), date.getMonth(), 1);
+  const monthEnd = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+  const isCurrentMonth =
+    today.getFullYear() === date.getFullYear() && today.getMonth() === date.getMonth();
+  const rangeDays = useRangeDays(monthStart, monthEnd, hasVault, vaultPath);
+  const [selectedDate, setSelectedDate] = useState(() =>
+    formatDate(isCurrentMonth ? today : monthStart),
+  );
 
   const days = useMemo(() => {
-    const calendarDays = buildCalendarDays(currentDate, !hasVault);
+    const calendarDays = buildCalendarDays(date, !hasVault);
     if (!hasVault || !rangeDays) return calendarDays;
 
     const scores = new Map(
@@ -79,11 +49,11 @@ export default function MonthView({
     );
     return calendarDays.map((day) => {
       if (!day) return day;
-      const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day.day);
-      const dateKey = formatDate(date);
+      const dayDate = new Date(date.getFullYear(), date.getMonth(), day.day);
+      const dateKey = formatDate(dayDate);
       return { ...day, error: errors.get(dateKey), score: scores.get(dateKey) };
     });
-  }, [hasVault, rangeDays]);
+  }, [date, hasVault, rangeDays]);
 
   return (
     <section className="view-panel" aria-labelledby="month-heading">
@@ -99,14 +69,14 @@ export default function MonthView({
               if (!value) return <span className="calendar-day empty" key={`empty-${index}`} />;
 
               const { day, error, score } = value;
-              const dateKey = formatDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), day));
+              const dateKey = formatDate(new Date(date.getFullYear(), date.getMonth(), day));
               const hasScore = score !== undefined;
               const hasError = error !== undefined;
-              const isToday = day === currentDate.getDate();
+              const isToday = isCurrentMonth && day === today.getDate();
               const isSelected = selectedDate === dateKey;
               const className = `calendar-day ${hasScore ? "has-score" : "unscored"}${hasError ? " invalid" : ""}${isToday ? " today" : ""}${isSelected ? " selected-day" : ""}`;
               const style: ScoreStyle | undefined = hasScore
-                ? { "--score-color": scoreScale(score / devMaxScore).hex() }
+                ? { "--score-color": scoreColor(score) }
                 : undefined;
 
               return (
@@ -130,7 +100,7 @@ export default function MonthView({
           <div className="calendar-legend" aria-label="Score legend">
             <span className="legend-scale" aria-hidden="true">
               {legendScores.map((score) => (
-                <i key={score} style={{ backgroundColor: scoreScale(score / devMaxScore).hex() }} />
+                <i key={score} style={{ backgroundColor: scoreColor(score) }} />
               ))}
             </span>
           </div>

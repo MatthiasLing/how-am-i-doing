@@ -17,6 +17,21 @@ export type Category =
       initialValue?: boolean;
     };
 
+export function numericValues(category: Extract<Category, { type: "numeric" }>): number[] {
+  const decimals = (value: number) => {
+    const text = String(value);
+    const point = text.indexOf(".");
+    return point === -1 ? 0 : text.length - point - 1;
+  };
+
+  const precision = Math.max(decimals(category.min), decimals(category.step));
+  const count = Math.floor((category.max - category.min) / category.step + 1e-9);
+
+  return Array.from({ length: count + 1 }, (_, index) =>
+    Number((category.min + index * category.step).toFixed(precision)),
+  );
+}
+
 export type StoredConfig = {
   schemaVersion: number;
   categories: StoredCategory[];
@@ -39,6 +54,7 @@ export function categoriesFromConfig(config: StoredConfig): Category[] {
         name: category.displayName,
         description: "",
         type: "boolean",
+        initialValue: false,
       };
     }
 
@@ -51,20 +67,24 @@ export function categoriesFromConfig(config: StoredConfig): Category[] {
       min,
       max,
       step: category.step ?? 1,
+      initialValue: min,
     };
   });
 }
 
-export function numericValues(category: Extract<Category, { type: "numeric" }>): number[] {
-  const decimals = (value: number) => {
-    const text = String(value);
-    const point = text.indexOf(".");
-    return point === -1 ? 0 : text.length - point - 1;
+export function configFromCategories(categories: Category[], base: StoredConfig): StoredConfig {
+  return {
+    ...base,
+    categories: categories.map((category) =>
+      category.type === "boolean"
+        ? { key: category.key, displayName: category.name, type: "boolean" }
+        : {
+            key: category.key,
+            displayName: category.name,
+            type: "numeric",
+            range: [category.min, category.max],
+            step: category.step,
+          },
+    ),
   };
-  const precision = Math.max(decimals(category.min), decimals(category.step));
-  const count = Math.floor((category.max - category.min) / category.step + 1e-9);
-
-  return Array.from({ length: count + 1 }, (_, index) =>
-    Number((category.min + index * category.step).toFixed(precision)),
-  );
 }

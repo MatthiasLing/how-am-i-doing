@@ -10,6 +10,7 @@ pub fn run() {
             set_vault_path,
             clear_vault_path,
             load_config,
+            save_config,
             load_day,
             load_range,
             save_day
@@ -100,6 +101,13 @@ struct RangeDay {
 fn load_config(vault_path: String) -> Result<haid_core::Config, String> {
     haid_vault::Vault::new(vault_path)
         .load_config()
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn save_config(vault_path: String, config: haid_core::Config) -> Result<(), String> {
+    haid_vault::Vault::new(vault_path)
+        .save_config(&config)
         .map_err(|error| error.to_string())
 }
 

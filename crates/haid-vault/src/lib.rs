@@ -69,6 +69,19 @@ impl Vault {
         Ok(config)
     }
 
+    pub fn save_config(&self, config: &Config) -> Result<(), VaultError> {
+        config.validate()?;
+        let path = self.config_path();
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|source| VaultError::Io {
+                path: parent.to_owned(),
+                source,
+            })?;
+        }
+        let source = serde_json::to_vec_pretty(config)?;
+        atomic_replace::write(&path, &source).map_err(|source| VaultError::Io { path, source })
+    }
+
     pub fn load_day(&self, date: NaiveDate) -> Result<Option<(Entry, Option<f64>)>, VaultError> {
         let path = self.entry_path(date);
         if !path.exists() {
@@ -321,6 +334,28 @@ mod tests {
         assert!(days[1].has_entry);
         assert_eq!(days[1].overall, None);
         assert!(days[1].error.is_some());
+    }
+
+    #[test]
+    fn saves_and_loads_config() {
+        let directory = tempfile::tempdir().unwrap();
+        let vault = Vault::new(directory.path());
+        let config = Config {
+            schema_version: 0,
+            categories: vec![haid_core::CategoryDefinition {
+                key: "sleep".into(),
+                display_name: "Sleep".into(),
+                category_type: haid_core::CategoryType::Numeric {
+                    range: [0.0, 10.0],
+                    step: 0.5,
+                },
+            }],
+            tags: vec!["health".into()],
+        };
+
+        vault.save_config(&config).unwrap();
+
+        assert_eq!(vault.load_config().unwrap(), config);
     }
 
     #[test]
