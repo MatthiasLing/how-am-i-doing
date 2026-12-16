@@ -14,7 +14,6 @@ export default function App() {
   const [view, setView] = useState<View>("month");
   const [monthDate, setMonthDate] = useState(() => new Date());
   const [categories, setCategories] = useState<Category[]>(initialCategories);
-  const [scoreCategoryKeys, setScoreCategoryKeys] = useState<string[]>([]);
   const [config, setConfig] = useState<StoredConfig | null>(null);
   const [vaultPath, setVaultPath] = useState<string | null>();
   const [storageError, setStorageError] = useState("");
@@ -39,43 +38,15 @@ export default function App() {
       .then((loadedConfig) => {
         setStorageError("");
         setConfig(loadedConfig);
-        const loadedCategories = categoriesFromConfig(loadedConfig);
-        setCategories(loadedCategories);
-        invoke<string[]>("get_score_category_keys", { vaultPath })
-          .then((keys) => setScoreCategoryKeys(keys.filter((key) =>
-            loadedCategories.some((category) => category.key === key && category.type === "numeric"),
-          )))
-          .catch(() => setScoreCategoryKeys([]));
+        setCategories(categoriesFromConfig(loadedConfig));
       })
       .catch((error: unknown) => setStorageError(String(error)));
-  }, [vaultPath]);
-
-  const updateScoreCategoryKeys = useCallback(async (keys: string[]) => {
-    if (!vaultPath) return;
-    setScoreCategoryKeys(keys);
-    try {
-      await invoke("set_score_category_keys", { categoryKeys: keys, vaultPath });
-    } catch (error) {
-      setStorageError(String(error));
-    }
   }, [vaultPath]);
 
   const addCategory = useCallback(async (category: Category) => {
     if (!config || !vaultPath) throw new Error("The current vault config could not be loaded.");
 
     const nextConfig = configFromCategories([...categories, category], config);
-    await invoke("save_config", { config: nextConfig, vaultPath });
-    setConfig(nextConfig);
-    setCategories(categoriesFromConfig(nextConfig));
-  }, [categories, config, vaultPath]);
-
-  const updateCategory = useCallback(async (category: Category) => {
-    if (!config || !vaultPath) throw new Error("The current vault config could not be loaded.");
-
-    const nextConfig = configFromCategories(
-      categories.map((current) => current.key === category.key ? category : current),
-      config,
-    );
     await invoke("save_config", { config: nextConfig, vaultPath });
     setConfig(nextConfig);
     setCategories(categoriesFromConfig(nextConfig));
@@ -143,10 +114,7 @@ export default function App() {
               onAddCategory={addCategory}
               onChooseVault={chooseVault}
               onDisconnectVault={disconnectVault}
-              onUpdateCategory={updateCategory}
-              onScoreCategoryKeysChange={updateScoreCategoryKeys}
               storageError={storageError}
-              scoreCategoryKeys={scoreCategoryKeys}
               vaultPath={vaultPath}
             />
           </div>
@@ -166,7 +134,6 @@ export default function App() {
             setMonthDate(date);
             setView("month");
           }}
-          scoreCategoryKeys={scoreCategoryKeys}
           vaultPath={vaultPath}
         />
       ) : (
@@ -174,7 +141,6 @@ export default function App() {
           categories={categories}
           date={monthDate}
           hasVault={vaultPath !== null}
-          scoreCategoryKeys={scoreCategoryKeys}
           vaultPath={vaultPath}
         />
       )}

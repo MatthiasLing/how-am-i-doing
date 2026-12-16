@@ -89,7 +89,7 @@ impl Vault {
         }
 
         let config = self.load_config()?;
-        self.load_day_with_config(date, &config, None)
+        self.load_day_with_config(date, &config)
     }
 
     pub fn load_range(
@@ -97,27 +97,15 @@ impl Vault {
         start: NaiveDate,
         end: NaiveDate,
     ) -> Result<Vec<RangeDay>, VaultError> {
-        self.load_range_filtered(start, end, None)
-    }
-
-    pub fn load_range_filtered(
-        &self,
-        start: NaiveDate,
-        end: NaiveDate,
-        category_keys: Option<&[String]>,
-    ) -> Result<Vec<RangeDay>, VaultError> {
         if start > end {
             return Ok(Vec::new());
         }
 
         let config = self.load_config()?;
-        if let Some(keys) = category_keys.filter(|keys| !keys.is_empty()) {
-            config.validate_score_categories(keys)?;
-        }
         let mut days = Vec::new();
         let mut date = start;
         loop {
-            let day = match self.load_day_with_config(date, &config, category_keys) {
+            let day = match self.load_day_with_config(date, &config) {
                 Ok(Some((_, overall))) => RangeDay {
                     date,
                     has_entry: true,
@@ -155,7 +143,6 @@ impl Vault {
         &self,
         date: NaiveDate,
         config: &Config,
-        category_keys: Option<&[String]>,
     ) -> Result<Option<(Entry, Option<f64>)>, VaultError> {
         let path = self.entry_path(date);
         if !path.exists() {
@@ -181,9 +168,7 @@ impl Vault {
             });
         }
 
-        let overall = entry
-            .data
-            .overall_score_for_categories(config, category_keys)?;
+        let overall = entry.data.overall_score(config)?;
         Ok(Some((entry, overall)))
     }
 

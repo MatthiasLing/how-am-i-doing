@@ -89,19 +89,6 @@ impl Config {
     pub fn category(&self, key: &str) -> Option<&CategoryDefinition> {
         self.categories.iter().find(|category| category.key == key)
     }
-
-    pub fn validate_score_categories(&self, keys: &[String]) -> Result<(), ValidationError> {
-        self.validate()?;
-        for key in keys {
-            let category = self
-                .category(key)
-                .ok_or_else(|| ValidationError::UnknownCategory(key.clone()))?;
-            if !matches!(category.category_type, CategoryType::Numeric { .. }) {
-                return Err(ValidationError::NonNumericCategory(key.clone()));
-            }
-        }
-        Ok(())
-    }
 }
 
 impl CategoryType {
@@ -167,25 +154,10 @@ impl EntryData {
     /// Computes the mean of recorded numeric category values. Boolean values
     /// and missing values do not contribute to the result.
     pub fn overall_score(&self, config: &Config) -> Result<Option<f64>, ValidationError> {
-        self.overall_score_for_categories(config, None)
-    }
-
-    pub fn overall_score_for_categories(
-        &self,
-        config: &Config,
-        category_keys: Option<&[String]>,
-    ) -> Result<Option<f64>, ValidationError> {
         self.validate(config)?;
-        let selected_keys = category_keys.filter(|keys| !keys.is_empty());
-        if let Some(keys) = selected_keys {
-            config.validate_score_categories(keys)?;
-        }
 
         let numeric_values = config.categories.iter().filter_map(|category| {
             if !matches!(&category.category_type, CategoryType::Numeric { .. }) {
-                return None;
-            }
-            if selected_keys.is_some_and(|keys| !keys.iter().any(|key| key == &category.key)) {
                 return None;
             }
             match self.scores.get(&category.key).and_then(Option::as_ref) {
@@ -250,9 +222,6 @@ pub enum ValidationError {
     #[error("value has the wrong type for category: {key}")]
     WrongValueType { key: String },
 
-    #[error("category does not have a numeric score: {0}")]
-    NonNumericCategory(String),
-
     #[error("invalid value {value} for {key}; expected {step:?} in {range:?} increments")]
     InvalidNumericValue {
         key: String,
@@ -290,14 +259,6 @@ mod tests {
                     key: "exercised".into(),
                     display_name: "Exercised".into(),
                     category_type: CategoryType::Boolean,
-                },
-                CategoryDefinition {
-                    key: "sleep".into(),
-                    display_name: "Sleep".into(),
-                    category_type: CategoryType::Numeric {
-                        range: [0.0, 10.0],
-                        step: 0.5,
-                    },
                 },
             ],
             tags: vec!["practice".into()],
@@ -359,46 +320,6 @@ mod tests {
         };
 
         assert_eq!(day.overall_score(&config()).unwrap(), Some(8.0));
-    }
-
-    #[test]
-    fn computes_score_from_selected_numeric_categories() {
-        let mut scores = BTreeMap::new();
-        scores.insert("health".into(), Some(FieldValue::Numeric(8.0)));
-        scores.insert("sleep".into(), Some(FieldValue::Numeric(4.0)));
-        let day = EntryData {
-            schema_version: 0,
-            date: "2026-12-13".into(),
-            scores,
-            tags: vec![],
-        };
-
-        assert_eq!(
-            day.overall_score_for_categories(&config(), Some(&["health".into(), "sleep".into()]),)
-                .unwrap(),
-            Some(6.0)
-        );
-        assert_eq!(
-            day.overall_score_for_categories(&config(), Some(&["health".into()]))
-                .unwrap(),
-            Some(8.0)
-        );
-    }
-
-    #[test]
-    fn rejects_non_numeric_score_category() {
-        let day = EntryData {
-            schema_version: 0,
-            date: "2026-12-13".into(),
-            scores: BTreeMap::new(),
-            tags: vec![],
-        };
-
-        assert_eq!(
-            day.overall_score_for_categories(&config(), Some(&["exercised".into()]))
-                .unwrap_err(),
-            ValidationError::NonNumericCategory("exercised".into())
-        );
     }
 
     #[test]

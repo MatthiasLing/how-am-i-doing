@@ -19,7 +19,6 @@ export function useRangeDays(
   end: Date,
   hasVault: boolean,
   vaultPath: string | null,
-  categoryKeys: string[] = [],
 ) {
   const [rangeDays, setRangeDays] = useState<RangeDay[] | null>(null);
   const startKey = formatDate(start);
@@ -34,7 +33,6 @@ export function useRangeDays(
     let active = true;
 
     invoke<RangeDay[]>("load_range", {
-      categoryKeys: categoryKeys.length > 0 ? categoryKeys : null,
       end: endKey,
       start: startKey,
       vaultPath,
@@ -45,7 +43,7 @@ export function useRangeDays(
     return () => {
       active = false;
     };
-  }, [categoryKeys, endKey, hasVault, startKey, vaultPath]);
+  }, [endKey, hasVault, startKey, vaultPath]);
 
   return rangeDays;
 }

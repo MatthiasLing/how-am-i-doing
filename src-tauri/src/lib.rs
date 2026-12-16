@@ -1,4 +1,4 @@
-use std::{collections::BTreeMap, fs, path::PathBuf};
+use std::{fs, path::PathBuf};
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -9,8 +9,6 @@ pub fn run() {
             get_vault_path,
             set_vault_path,
             clear_vault_path,
-            get_score_category_keys,
-            set_score_category_keys,
             load_config,
             save_config,
             load_day,
@@ -24,8 +22,6 @@ pub fn run() {
 #[derive(serde::Deserialize, serde::Serialize)]
 struct AppSettings {
     vault_path: Option<String>,
-    #[serde(default)]
-    score_category_keys_by_vault: BTreeMap<String, Vec<String>>,
 }
 
 fn settings_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -35,59 +31,18 @@ fn settings_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
         .map_err(|error| error.to_string())
 }
 
-fn load_app_settings(app: &tauri::AppHandle) -> Result<AppSettings, String> {
-    let path = settings_path(app)?;
+#[tauri::command]
+fn get_vault_path(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let path = settings_path(&app)?;
     if !path.exists() {
-        return Ok(AppSettings {
-            vault_path: None,
-            score_category_keys_by_vault: BTreeMap::new(),
-        });
+        return Ok(None);
     }
 
     let source = fs::read_to_string(&path).map_err(|error| error.to_string())?;
-    serde_json::from_str(&source).map_err(|error| error.to_string())
-}
-
-fn save_app_settings(app: &tauri::AppHandle, settings: &AppSettings) -> Result<(), String> {
-    let path = settings_path(app)?;
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-    }
-    let source = serde_json::to_string_pretty(settings).map_err(|error| error.to_string())?;
-    fs::write(path, source).map_err(|error| error.to_string())
-}
-
-#[tauri::command]
-fn get_vault_path(app: tauri::AppHandle) -> Result<Option<String>, String> {
-    let settings = load_app_settings(&app)?;
+    let settings: AppSettings = serde_json::from_str(&source).map_err(|error| error.to_string())?;
     Ok(settings
         .vault_path
         .filter(|vault_path| PathBuf::from(vault_path).is_dir()))
-}
-
-#[tauri::command]
-fn get_score_category_keys(
-    app: tauri::AppHandle,
-    vault_path: String,
-) -> Result<Vec<String>, String> {
-    Ok(load_app_settings(&app)?
-        .score_category_keys_by_vault
-        .get(&vault_path)
-        .cloned()
-        .unwrap_or_default())
-}
-
-#[tauri::command]
-fn set_score_category_keys(
-    app: tauri::AppHandle,
-    vault_path: String,
-    category_keys: Vec<String>,
-) -> Result<(), String> {
-    let mut settings = load_app_settings(&app)?;
-    settings
-        .score_category_keys_by_vault
-        .insert(vault_path, category_keys);
-    save_app_settings(&app, &settings)
 }
 
 #[tauri::command]
@@ -102,19 +57,28 @@ fn set_vault_path(app: tauri::AppHandle, vault_path: String) -> Result<String, S
         return Err("Choose an existing folder for your vault.".into());
     }
 
-    let mut settings = load_app_settings(&app)?;
-    let saved_path = vault_path.to_string_lossy().into_owned();
-    settings.vault_path = Some(saved_path.clone());
-    save_app_settings(&app, &settings)?;
+    let path = settings_path(&app)?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    let settings = AppSettings {
+        vault_path: Some(vault_path.to_string_lossy().into_owned()),
+    };
+    let source = serde_json::to_string_pretty(&settings).map_err(|error| error.to_string())?;
+    fs::write(&path, source).map_err(|error| error.to_string())?;
 
-    Ok(saved_path)
+    Ok(vault_path.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
 fn clear_vault_path(app: tauri::AppHandle) -> Result<(), String> {
-    let mut settings = load_app_settings(&app)?;
-    settings.vault_path = None;
-    save_app_settings(&app, &settings)
+    let path = settings_path(&app)?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    let settings = AppSettings { vault_path: None };
+    let source = serde_json::to_string_pretty(&settings).map_err(|error| error.to_string())?;
+    fs::write(&path, source).map_err(|error| error.to_string())
 }
 
 #[derive(serde::Serialize)]
@@ -164,17 +128,12 @@ fn load_day(vault_path: String, date: String) -> Result<Option<LoadedDay>, Strin
 }
 
 #[tauri::command]
-fn load_range(
-    vault_path: String,
-    start: String,
-    end: String,
-    category_keys: Option<Vec<String>>,
-) -> Result<Vec<RangeDay>, String> {
+fn load_range(vault_path: String, start: String, end: String) -> Result<Vec<RangeDay>, String> {
     let start = parse_date(&start)?;
     let end = parse_date(&end)?;
     let vault = haid_vault::Vault::new(vault_path);
     vault
-        .load_range_filtered(start, end, category_keys.as_deref())
+        .load_range(start, end)
         .map_err(|error| error.to_string())
         .map(|days| {
             days.into_iter()

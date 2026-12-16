@@ -18,13 +18,11 @@ export default function MonthView({
   date,
   hasVault,
   vaultPath,
-  scoreCategoryKeys,
 }: {
   categories: Category[];
   date: Date;
   hasVault: boolean;
   vaultPath: string | null;
-  scoreCategoryKeys: string[];
 }) {
   const monthLabel = new Intl.DateTimeFormat(undefined, {
     month: "long",
@@ -34,7 +32,7 @@ export default function MonthView({
   const monthEnd = new Date(date.getFullYear(), date.getMonth() + 1, 0);
   const isCurrentMonth =
     today.getFullYear() === date.getFullYear() && today.getMonth() === date.getMonth();
-  const rangeDays = useRangeDays(monthStart, monthEnd, hasVault, vaultPath, scoreCategoryKeys);
+  const rangeDays = useRangeDays(monthStart, monthEnd, hasVault, vaultPath);
   const [selectedDate, setSelectedDate] = useState(() =>
     formatDate(isCurrentMonth ? today : monthStart),
   );
