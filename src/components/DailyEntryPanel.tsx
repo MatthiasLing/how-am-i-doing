@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import { useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import chroma from "chroma-js";
+import matter from "gray-matter";
 import { numericValues, type Category } from "../categories";
 
 type ScoreStyle = CSSProperties & {
@@ -18,6 +19,7 @@ type LoadedDay = {
   data: {
     scores: Record<string, boolean | number | null>;
   };
+  body: string;
 };
 type LoadError = { error: string };
 
@@ -103,6 +105,7 @@ function CategoryEntry({
 function useCategoryEntries(
   categories: Category[],
   loadedValues?: Record<string, boolean | number | null>,
+  onChange?: () => void,
 ) {
   const [values, setValues] = useState<Record<string, CategoryValue>>(
     () => Object.fromEntries(categories.map((category) => [category.key, undefined])),
@@ -116,8 +119,9 @@ function useCategoryEntries(
     ));
   }, [categories, loadedValues]);
   const setCategoryValue = useCallback((key: string, value: CategoryValue) => {
+    onChange?.();
     setValues((current) => ({ ...current, [key]: value }));
-  }, []);
+  }, [onChange]);
 
   return useMemo<Record<string, CategoryEntryState>>(
     () => Object.fromEntries(
@@ -145,8 +149,11 @@ export default function DailyEntryPanel({
   vaultPath: string | null;
 }) {
   const [loadedEntry, setLoadedEntry] = useState<LoadedDay | null | LoadError | undefined>(undefined);
+  const [dirty, setDirty] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const markDirty = useCallback(() => setDirty(true), []);
   const loadedScores = loadedEntry && "data" in loadedEntry ? loadedEntry.data.scores : undefined;
-  const entries = useCategoryEntries(categories, loadedScores);
+  const entries = useCategoryEntries(categories, loadedScores, markDirty);
 
   useEffect(() => {
     if (!hasVault || !vaultPath) {
@@ -163,6 +170,30 @@ export default function DailyEntryPanel({
       active = false;
     };
   }, [date, hasVault, vaultPath]);
+
+  useEffect(() => {
+    if (!dirty || !hasVault || !vaultPath || loadedEntry === undefined || (loadedEntry && "error" in loadedEntry)) {
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      const scores = Object.fromEntries(
+        categories.map((category) => [category.key, entries[category.key].value ?? null]),
+      );
+      const body = loadedEntry && "data" in loadedEntry ? loadedEntry.body : "";
+      const source = matter.stringify(body, {
+        schemaVersion: 0,
+        date,
+        scores,
+      });
+
+      invoke("save_day", { date, source, vaultPath })
+        .then(() => setSaveError(""))
+        .catch((error: unknown) => setSaveError(String(error)));
+    }, 250);
+
+    return () => window.clearTimeout(timeout);
+  }, [categories, date, dirty, entries, hasVault, loadedEntry, vaultPath]);
 
   const dateLabel = formatDateLabel(date);
 
@@ -207,6 +238,7 @@ export default function DailyEntryPanel({
           />
         ))}
       </div>
+      {saveError && <small role="alert">Could not save entry: {saveError}</small>}
     </section>
   );
 }

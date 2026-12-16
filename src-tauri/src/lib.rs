@@ -12,7 +12,8 @@ pub fn run() {
             load_config,
             save_config,
             load_day,
-            load_range
+            load_range,
+            save_day
         ])
         .run(tauri::generate_context!())
         .expect("error while running How Am I Doing");
@@ -144,6 +145,14 @@ fn load_range(vault_path: String, start: String, end: String) -> Result<Vec<Rang
                 })
                 .collect()
         })
+}
+
+#[tauri::command]
+fn save_day(vault_path: String, date: String, source: String) -> Result<(), String> {
+    let date = parse_date(&date)?;
+    haid_vault::Vault::new(vault_path)
+        .save_day(date, &source)
+        .map_err(|error| error.to_string())
 }
 
 fn parse_date(value: &str) -> Result<chrono::NaiveDate, String> {
