@@ -7,14 +7,14 @@ export type Category =
       min: number;
       max: number;
       step: number;
-      initialValue: number;
+      initialValue?: number;
     }
   | {
       key: string;
       name: string;
       description: string;
       type: "boolean";
-      initialValue: boolean;
+      initialValue?: boolean;
     };
 
 export function numericValues(category: Extract<Category, { type: "numeric" }>): number[] {

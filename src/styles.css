@@ -557,6 +557,12 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   transform: translateY(-1px);
 }
 
+.calendar-day.selected-day {
+  background: color-mix(in srgb, var(--tile-color), #000 8%);
+  border-color: color-mix(in srgb, var(--tile-color), #000 30%);
+  transform: translateY(-1px);
+}
+
 .calendar-day.empty {
   visibility: hidden;
 }

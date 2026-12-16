@@ -17,7 +17,6 @@ export const initialCategories: Category[] = [
     min: 0,
     max: 10,
     step: 1,
-    initialValue: 7,
   },
   {
     key: "work",
@@ -27,14 +26,12 @@ export const initialCategories: Category[] = [
     min: 0,
     max: 10,
     step: 1,
-    initialValue: 5,
   },
   {
     key: "called-family",
     name: "Called family",
     description: "Did you call family today?",
     type: "boolean",
-    initialValue: true,
   },
 ];
 
