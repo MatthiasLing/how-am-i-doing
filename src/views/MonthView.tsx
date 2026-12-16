@@ -1,32 +1,19 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import chroma from "chroma-js";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { Category } from "../categories";
 import DailyEntryPanel from "../components/DailyEntryPanel";
 import { buildCalendarDays, devMaxScore } from "../dev";
+import { formatDate, useRangeDays } from "../range";
+import { scoreColor } from "../scores";
 
 type ScoreStyle = CSSProperties & {
   "--score-color"?: string;
 };
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const scoreColors = ["#f17e7e", "#f4e7b9", "#407755"];
-const scoreScale = chroma.scale(scoreColors).mode("lch");
 const legendScores = [0, 2.5, 5, 7.5, devMaxScore];
 const currentDate = new Date();
-
-type RangeDay = {
-  date: string;
-  hasEntry: boolean;
-  overall: number | null;
-  error: string | null;
-};
-
-function formatDate(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
+const monthStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+const monthEnd = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
 
 export default function MonthView({
   categories,
@@ -41,31 +28,8 @@ export default function MonthView({
     month: "long",
     year: "numeric",
   }).format(currentDate);
-  const [rangeDays, setRangeDays] = useState<RangeDay[] | null>(null);
+  const rangeDays = useRangeDays(monthStart, monthEnd, hasVault, vaultPath);
   const [selectedDate, setSelectedDate] = useState(() => formatDate(currentDate));
-
-  useEffect(() => {
-    if (!hasVault || !vaultPath) {
-      setRangeDays(null);
-      return;
-    }
-
-    const start = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-    const end = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
-    let active = true;
-
-    invoke<RangeDay[]>("load_range", {
-      end: formatDate(end),
-      start: formatDate(start),
-      vaultPath,
-    })
-      .then((days) => active && setRangeDays(days))
-      .catch(() => active && setRangeDays([]));
-
-    return () => {
-      active = false;
-    };
-  }, [hasVault, vaultPath]);
 
   const days = useMemo(() => {
     const calendarDays = buildCalendarDays(currentDate, !hasVault);
@@ -106,7 +70,7 @@ export default function MonthView({
               const isSelected = selectedDate === dateKey;
               const className = `calendar-day ${hasScore ? "has-score" : "unscored"}${hasError ? " invalid" : ""}${isToday ? " today" : ""}${isSelected ? " selected-day" : ""}`;
               const style: ScoreStyle | undefined = hasScore
-                ? { "--score-color": scoreScale(score / devMaxScore).hex() }
+                ? { "--score-color": scoreColor(score) }
                 : undefined;
 
               return (
@@ -130,7 +94,7 @@ export default function MonthView({
           <div className="calendar-legend" aria-label="Score legend">
             <span className="legend-scale" aria-hidden="true">
               {legendScores.map((score) => (
-                <i key={score} style={{ backgroundColor: scoreScale(score / devMaxScore).hex() }} />
+                <i key={score} style={{ backgroundColor: scoreColor(score) }} />
               ))}
             </span>
           </div>

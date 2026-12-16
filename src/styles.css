@@ -681,20 +681,20 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.15rem;
-  width: min(100%, 9rem);
+  width: min(100%, 7.5rem);
 }
 
 .year-day {
-  display: flex;
   aspect-ratio: 1;
-  align-items: center;
-  justify-content: center;
   border-radius: 0.2rem;
-  color: var(--color-muted);
+}
+
+.year-day.has-score {
+  background: var(--score-color);
+}
+
+.year-day.unscored {
   background: var(--color-calendar-empty);
-  font-size: 0.5rem;
-  font-weight: 700;
-  line-height: 1;
 }
 
 .year-day.empty {

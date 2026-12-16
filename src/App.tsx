@@ -102,7 +102,7 @@ export default function App() {
           onDismiss={() => setStoragePromptDismissed(true)}
         />
       ) : view === "year" ? (
-        <YearView />
+        <YearView hasVault={vaultPath !== null} vaultPath={vaultPath} />
       ) : (
         <MonthView categories={categories} hasVault={vaultPath !== null} vaultPath={vaultPath} />
       )}
