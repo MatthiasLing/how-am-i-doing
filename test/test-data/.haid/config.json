@@ -1,10 +1,44 @@
 {
   "schemaVersion": 0,
   "categories": [
-    { "key": "health",       "displayName": "Health",        "type": "numeric", "range": [0, 10], "step": 1 },
-    { "key": "relationship", "displayName": "Relationships", "type": "numeric", "range": [0, 10], "step": 1 },
-    { "key": "social",       "displayName": "Social life",   "type": "numeric", "range": [0, 10], "step": 1 },
-    { "key": "work",         "displayName": "Work",          "type": "numeric", "range": [0, 10], "step": 1 }
+    {
+      "key": "health",
+      "displayName": "Health",
+      "type": "numeric",
+      "range": [
+        0.0,
+        10.0
+      ],
+      "step": 1.0
+    },
+    {
+      "key": "relationship",
+      "displayName": "Relationships",
+      "type": "numeric",
+      "range": [
+        0.0,
+        10.0
+      ],
+      "step": 1.0
+    },
+    {
+      "key": "social",
+      "displayName": "Social life",
+      "type": "boolean"
+    },
+    {
+      "key": "work",
+      "displayName": "Work",
+      "type": "numeric",
+      "range": [
+        0.0,
+        10.0
+      ],
+      "step": 1.0
+    }
   ],
-  "tags": ["practice", "flowState"]
+  "tags": [
+    "practice",
+    "flowState"
+  ]
 }

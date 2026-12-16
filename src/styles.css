@@ -34,6 +34,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  overflow: hidden;
 }
 
 button {
@@ -55,9 +56,9 @@ button:not(.calendar-day):hover {
   display: flex;
   flex-direction: column;
   width: min(100% - 3rem, 1400px);
-  min-height: calc(100vh - 5rem);
+  height: 100vh;
   margin: 0 auto;
-  padding: 2.5rem 0;
+  padding: 2.5rem 0 1rem;
 }
 
 .app-header {
@@ -84,11 +85,56 @@ button:not(.calendar-day):hover {
 
 .period-label {
   margin: 0;
-  margin-bottom: 1.5rem;
   color: var(--color-heading);
   font-size: clamp(1.35rem, 2vw, 1.75rem);
   font-weight: 800;
   letter-spacing: -0.04em;
+}
+
+.period-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.period-label {
+  animation: period-label-enter 180ms ease both;
+}
+
+@keyframes period-label-enter {
+  from {
+    opacity: 0;
+    transform: translateX(0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.period-navigation-hint {
+  color: var(--color-muted-light);
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+.period-today-button {
+  margin-left: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  color: var(--color-muted);
+  background: transparent;
+  font-size: 0.75rem;
+}
+
+button.period-today-button:hover,
+button.period-today-button:focus-visible {
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-page), var(--color-accent) 10%);
+  outline: none;
 }
 
 h1,
@@ -274,6 +320,12 @@ h1 {
   color: var(--color-muted);
 }
 
+.storage-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
 .storage-path {
   min-width: 0;
   margin: 0;
@@ -437,6 +489,102 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   padding: 0.65rem 1rem;
 }
 
+.settings-storage-actions .settings-submit-button {
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  background: var(--color-page);
+}
+
+.settings-storage-actions .settings-submit-button:hover {
+  color: var(--color-heading);
+  background: #e8eeea;
+}
+
+.settings-storage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.settings-create-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1rem;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+.settings-create-button:hover {
+  color: var(--color-on-accent);
+  background: #4d8066;
+}
+
+.storage-create-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.storage-create-button:hover {
+  background: #4d8066;
+}
+
+.storage-setup .settings-cancel-button {
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  background: var(--color-page);
+}
+
+.storage-setup .settings-cancel-button:hover {
+  color: var(--color-heading);
+  background: #e8eeea;
+}
+
+.button-icon {
+  font-size: 1.1em;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.category-form-heading,
+.category-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.category-list-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.settings-add-button,
+.settings-filter-button,
+.settings-cancel-button,
+.settings-edit-button {
+  padding: 0.45rem 0.7rem;
+  color: var(--color-muted);
+  background: transparent;
+  font-size: 0.78rem;
+}
+
+.settings-add-button,
+.settings-filter-button,
+.settings-edit-button {
+  border: 1px solid var(--color-border);
+}
+
+.settings-add-button:hover,
+.settings-filter-button:hover,
+.settings-edit-button:hover,
+.settings-cancel-button:hover {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
 .settings-category-list {
   display: flex;
   flex-direction: column;
@@ -457,7 +605,7 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   background: var(--color-page);
 }
 
-.settings-category-item div {
+.settings-category-item > div:first-child {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -480,15 +628,88 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   font-weight: 700;
 }
 
+.settings-category-meta {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.score-category-hidden {
+  display: inline-flex;
+  width: 1.35rem;
+  height: 1.35rem;
+  color: var(--color-accent);
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.settings-edit-button {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.settings-category-item:hover .settings-edit-button,
+.settings-category-item:focus-within .settings-edit-button {
+  opacity: 1;
+}
+
+.settings-filter-menu {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  background: var(--color-page);
+}
+
+.settings-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--color-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.settings-filter-option input {
+  accent-color: var(--color-accent);
+}
+
 .view-panel {
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-height: 0;
   padding: 1.5rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
   background: var(--color-surface);
-  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+
+.period-track {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  touch-action: pan-y pinch-zoom;
+}
+
+.period-track .calendar-card {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.period-viewport {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .app-header {
@@ -505,16 +726,26 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 
 .calendar-card {
   display: flex;
+  height: 100%;
+  align-items: center;
   flex-direction: column;
   min-width: 0;
   padding: 0.5rem;
+  --calendar-grid-width: min(100%, calc((100dvh - 22rem) * 1.1667));
 }
 
 .weekday-row,
 .calendar-grid {
   display: grid;
+  width: var(--calendar-grid-width);
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.5rem;
+}
+
+.calendar-grid {
+  aspect-ratio: 7 / 6;
+  flex: 0 1 auto;
+  grid-auto-rows: minmax(0, 1fr);
 }
 
 .weekday-row {
@@ -529,12 +760,14 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 
 .calendar-day {
   display: flex;
+  align-self: start;
   aspect-ratio: 1;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   gap: 0.25rem;
   min-width: 0;
+  width: 100%;
   padding: 0.4rem;
   border: 1px solid transparent;
   border-radius: var(--radius-tile);
@@ -610,6 +843,9 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 }
 
 .day-warning {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -655,12 +891,16 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 
 .year-grid {
   display: grid;
-  flex: 1;
+  flex: 0 0 100%;
+  min-width: 0;
   align-content: start;
   grid-template-columns: repeat(4, minmax(0, 8.75rem));
   justify-content: center;
   gap: 1rem;
   min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 0.5rem;
+  overscroll-behavior: contain;
 }
 
 .year-month {
@@ -759,6 +999,7 @@ button.year-month:focus-visible {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-on-accent);
+  overflow-y: auto;
 }
 
 .entry-panel .date-label {
@@ -769,6 +1010,111 @@ button.year-month:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+}
+
+.journal-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2rem;
+  margin-bottom: 0.65rem;
+}
+
+.journal-heading h2 {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: 1.1rem;
+}
+
+.journal-expand-button {
+  padding: 0.45rem 0.7rem;
+  color: var(--color-muted);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  font-size: 0.78rem;
+}
+
+.journal-expand-button:hover {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+.journal-editor {
+  min-height: 12rem;
+  padding: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.journal-editor [data-milkdown-root] {
+  min-height: 10rem;
+}
+
+.journal-editor .milkdown {
+  min-height: 10rem;
+}
+
+.journal-editor .editor {
+  min-height: 10rem;
+  outline: none;
+}
+
+.journal-editor .editor p {
+  margin: 0 0 0.75rem;
+}
+
+.journal-editor .editor p:last-child {
+  margin-bottom: 0;
+}
+
+.journal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgb(36 48 43 / 28%);
+  z-index: 1;
+}
+
+.journal-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 56rem);
+  height: min(42rem, calc(100vh - 3rem));
+  max-height: calc(100vh - 3rem);
+  overflow: hidden;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+  outline: none;
+}
+
+.journal-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.journal-dialog .journal-editor {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.journal-dialog .journal-editor [data-milkdown-root],
+.journal-dialog .journal-editor .milkdown,
+.journal-dialog .journal-editor .editor {
+  min-height: 100%;
 }
 
 .category-entry {
@@ -862,11 +1208,45 @@ button.year-month:focus-visible {
   }
 }
 
+@media (max-height: 800px) {
+  .app-shell {
+    padding-top: 1.5rem;
+    padding-bottom: 1rem;
+  }
+
+  .view-panel {
+    padding: 1rem;
+  }
+
+  .calendar-card {
+    padding: 0.25rem;
+    --calendar-grid-width: min(100%, calc((100dvh - 18rem) * 1.1667));
+  }
+
+  .weekday-row,
+  .calendar-grid {
+    gap: 0.3rem;
+  }
+
+  .weekday-row {
+    margin-bottom: 0.4rem;
+  }
+
+  .calendar-day {
+    padding: 0.2rem;
+    font-size: 0.75rem;
+  }
+
+  .entry-panel {
+    padding: 1.25rem;
+  }
+}
+
 @media (max-width: 520px) {
   .app-shell {
     width: min(100% - 2rem, 760px);
-    min-height: calc(100vh - 4rem);
-    padding: 2rem 0;
+    height: 100vh;
+    padding: 2rem 0 1rem;
   }
 
   .view-panel {

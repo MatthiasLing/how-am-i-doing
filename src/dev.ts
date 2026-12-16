@@ -43,8 +43,8 @@ export function buildCalendarDays(date: Date, showScores = isDevMode): (Calendar
   const firstWeekday = new Date(date.getFullYear(), date.getMonth(), 1).getDay();
   const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
 
-  return Array.from({ length: firstWeekday + daysInMonth }, (_, index) => {
-    if (index < firstWeekday) return null;
+  return Array.from({ length: 42 }, (_, index) => {
+    if (index < firstWeekday || index >= firstWeekday + daysInMonth) return null;
 
     const day = index - firstWeekday + 1;
     const hasScore = showScores && Math.random() > 0.25;

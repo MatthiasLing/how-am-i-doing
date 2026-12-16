@@ -1,9 +1,11 @@
-import { useCallback, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useEffect } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import chroma from "chroma-js";
 import matter from "gray-matter";
 import { numericValues, type Category } from "../categories";
+import JournalEditor, { type JournalEditorHandle } from "./JournalEditor";
 
 type ScoreStyle = CSSProperties & {
   "--score-color"?: string;
@@ -32,6 +34,23 @@ function formatDateLabel(date: string) {
     dateStyle: "long",
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
+}
+
+function overallScore(
+  categories: Category[],
+  values: Record<string, CategoryValue>,
+  scoreCategoryKeys: string[],
+) {
+  const selectedKeys = scoreCategoryKeys.length > 0 ? new Set(scoreCategoryKeys) : null;
+  const numericValues = categories
+    .filter((category) => category.type === "numeric")
+    .filter((category) => !selectedKeys || selectedKeys.has(category.key))
+    .map((category) => values[category.key])
+    .filter((value): value is number => typeof value === "number");
+
+  return numericValues.length > 0
+    ? numericValues.reduce((sum, value) => sum + value, 0) / numericValues.length
+    : null;
 }
 
 function CategoryEntry({
@@ -142,18 +161,39 @@ export default function DailyEntryPanel({
   date,
   hasVault,
   vaultPath,
+  onScoreChange,
+  scoreCategoryKeys,
 }: {
   categories: Category[];
   date: string;
   hasVault: boolean;
   vaultPath: string | null;
+  onScoreChange?: (score: number | null) => void;
+  scoreCategoryKeys: string[];
 }) {
   const [loadedEntry, setLoadedEntry] = useState<LoadedDay | null | LoadError | undefined>(undefined);
   const [dirty, setDirty] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [editorOpen, setEditorOpen] = useState(false);
+  const journalBody = useRef("");
+  const editorRef = useRef<JournalEditorHandle>(null);
   const markDirty = useCallback(() => setDirty(true), []);
   const loadedScores = loadedEntry && "data" in loadedEntry ? loadedEntry.data.scores : undefined;
   const entries = useCategoryEntries(categories, loadedScores, markDirty);
+
+  useEffect(() => {
+    journalBody.current = loadedEntry && "data" in loadedEntry ? loadedEntry.body : "";
+  }, [loadedEntry]);
+
+  useEffect(() => {
+    onScoreChange?.(
+      overallScore(
+        categories,
+        Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, entry.value])),
+        scoreCategoryKeys,
+      ),
+    );
+  }, [categories, entries, onScoreChange, scoreCategoryKeys]);
 
   useEffect(() => {
     if (!hasVault || !vaultPath) {
@@ -171,31 +211,52 @@ export default function DailyEntryPanel({
     };
   }, [date, hasVault, vaultPath]);
 
+  const saveEntry = useCallback(async (body: string) => {
+    if (!hasVault || !vaultPath || loadedEntry === undefined || (loadedEntry && "error" in loadedEntry)) {
+      return;
+    }
+
+    const scores = Object.fromEntries(
+      categories.map((category) => [category.key, entries[category.key].value ?? null]),
+    );
+    const source = matter.stringify(body, {
+      schemaVersion: 0,
+      date,
+      scores,
+    });
+
+    try {
+      await invoke("save_day", { date, source, vaultPath });
+      setSaveError("");
+    } catch (error: unknown) {
+      setSaveError(String(error));
+    }
+  }, [categories, date, entries, hasVault, loadedEntry, vaultPath]);
+
   useEffect(() => {
     if (!dirty || !hasVault || !vaultPath || loadedEntry === undefined || (loadedEntry && "error" in loadedEntry)) {
       return;
     }
 
     const timeout = window.setTimeout(() => {
-      const scores = Object.fromEntries(
-        categories.map((category) => [category.key, entries[category.key].value ?? null]),
-      );
-      const body = loadedEntry && "data" in loadedEntry ? loadedEntry.body : "";
-      const source = matter.stringify(body, {
-        schemaVersion: 0,
-        date,
-        scores,
-      });
-
-      invoke("save_day", { date, source, vaultPath })
-        .then(() => setSaveError(""))
-        .catch((error: unknown) => setSaveError(String(error)));
+      void saveEntry(journalBody.current);
     }, 250);
 
     return () => window.clearTimeout(timeout);
-  }, [categories, date, dirty, entries, hasVault, loadedEntry, vaultPath]);
+  }, [dirty, hasVault, loadedEntry, saveEntry, vaultPath]);
 
   const dateLabel = formatDateLabel(date);
+
+  const saveJournal = useCallback((body: string) => {
+    journalBody.current = body;
+    markDirty();
+    void saveEntry(body);
+  }, [markDirty, saveEntry]);
+
+  const closeEditor = useCallback(() => {
+    editorRef.current?.save();
+    setEditorOpen(false);
+  }, []);
 
   if (hasVault && loadedEntry === undefined) {
     return (
@@ -238,6 +299,49 @@ export default function DailyEntryPanel({
           />
         ))}
       </div>
+      <div className="journal-heading">
+        <h2>Journal</h2>
+        <Dialog.Root
+          open={editorOpen}
+          onOpenChange={(open) => {
+            if (!open) closeEditor();
+            else {
+              editorRef.current?.save();
+              setEditorOpen(true);
+            }
+          }}
+        >
+          <Dialog.Trigger asChild>
+            <button className="journal-expand-button" type="button">Expand</button>
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Overlay className="journal-backdrop">
+              <Dialog.Content className="journal-dialog">
+                <div className="journal-dialog-header">
+                  <Dialog.Title className="settings-heading">Journal</Dialog.Title>
+                  <Dialog.Close asChild>
+                    <button className="settings-close-button" type="button" aria-label="Close journal">×</button>
+                  </Dialog.Close>
+                </div>
+                <JournalEditor
+                  initialValue={journalBody.current}
+                  onChange={markDirty}
+                  onSave={saveJournal}
+                  ref={editorRef}
+                />
+              </Dialog.Content>
+            </Dialog.Overlay>
+          </Dialog.Portal>
+        </Dialog.Root>
+      </div>
+      {!editorOpen && (
+        <JournalEditor
+          initialValue={journalBody.current}
+          onChange={markDirty}
+          onSave={saveJournal}
+          ref={editorRef}
+        />
+      )}
       {saveError && <small role="alert">Could not save entry: {saveError}</small>}
     </section>
   );
