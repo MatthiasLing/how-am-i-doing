@@ -19,6 +19,11 @@
     "vite": "^7.2.2"
   },
   "dependencies": {
+    "@milkdown/core": "^7.25.0",
+    "@milkdown/preset-commonmark": "^7.25.0",
+    "@milkdown/react": "^7.25.0",
+    "@milkdown/theme-nord": "^7.25.0",
+    "@milkdown/utils": "^7.25.0",
     "@radix-ui/react-dialog": "^1.3.4",
     "@tauri-apps/api": "^2.0.0",
     "@tauri-apps/plugin-dialog": "^2.0.0",

@@ -97,6 +97,31 @@ export default function App() {
     }
   }, []);
 
+  const createVault = useCallback(async () => {
+    setStorageError("");
+    try {
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: "Choose parent folder for new vault",
+      });
+      if (typeof selected !== "string") return;
+
+      const defaultConfig: StoredConfig = {
+        schemaVersion: 0,
+        categories: [],
+        tags: [],
+      };
+      const savedPath = await invoke<string>("create_vault", {
+        config: defaultConfig,
+        vaultPath: selected,
+      });
+      setVaultPath(savedPath);
+    } catch (error) {
+      setStorageError(String(error));
+    }
+  }, []);
+
   const disconnectVault = useCallback(async () => {
     setStorageError("");
     try {
@@ -157,6 +182,7 @@ export default function App() {
             <SettingsDialog
               categories={categories}
               onAddCategory={addCategory}
+              onCreateVault={createVault}
               onChooseVault={chooseVault}
               onDisconnectVault={disconnectVault}
               onUpdateCategory={updateCategory}
@@ -172,6 +198,7 @@ export default function App() {
       {showStorageSetup ? (
         <StorageSetup
           error={storageError}
+          onCreateVault={createVault}
           onChooseVault={chooseVault}
           onDismiss={() => setStoragePromptDismissed(true)}
         />

@@ -34,6 +34,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  overflow: hidden;
 }
 
 button {
@@ -55,9 +56,9 @@ button:not(.calendar-day):hover {
   display: flex;
   flex-direction: column;
   width: min(100% - 3rem, 1400px);
-  min-height: calc(100vh - 5rem);
+  height: 100vh;
   margin: 0 auto;
-  padding: 2.5rem 0;
+  padding: 2.5rem 0 1rem;
 }
 
 .app-header {
@@ -319,6 +320,12 @@ h1 {
   color: var(--color-muted);
 }
 
+.storage-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
 .storage-path {
   min-width: 0;
   margin: 0;
@@ -482,6 +489,64 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   padding: 0.65rem 1rem;
 }
 
+.settings-storage-actions .settings-submit-button {
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  background: var(--color-page);
+}
+
+.settings-storage-actions .settings-submit-button:hover {
+  color: var(--color-heading);
+  background: #e8eeea;
+}
+
+.settings-storage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.settings-create-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1rem;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+.settings-create-button:hover {
+  color: var(--color-on-accent);
+  background: #4d8066;
+}
+
+.storage-create-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.storage-create-button:hover {
+  background: #4d8066;
+}
+
+.storage-setup .settings-cancel-button {
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  background: var(--color-page);
+}
+
+.storage-setup .settings-cancel-button:hover {
+  color: var(--color-heading);
+  background: #e8eeea;
+}
+
+.button-icon {
+  font-size: 1.1em;
+  font-weight: 500;
+  line-height: 1;
+}
+
 .category-form-heading,
 .category-list-heading {
   display: flex;
@@ -623,7 +688,6 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
   background: var(--color-surface);
-  box-shadow: var(--shadow-panel);
   overflow: hidden;
 }
 
@@ -834,6 +898,9 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   justify-content: center;
   gap: 1rem;
   min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 0.5rem;
+  overscroll-behavior: contain;
 }
 
 .year-month {
@@ -932,6 +999,7 @@ button.year-month:focus-visible {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-on-accent);
+  overflow-y: auto;
 }
 
 .entry-panel .date-label {
@@ -942,6 +1010,111 @@ button.year-month:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+}
+
+.journal-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2rem;
+  margin-bottom: 0.65rem;
+}
+
+.journal-heading h2 {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: 1.1rem;
+}
+
+.journal-expand-button {
+  padding: 0.45rem 0.7rem;
+  color: var(--color-muted);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  font-size: 0.78rem;
+}
+
+.journal-expand-button:hover {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+.journal-editor {
+  min-height: 12rem;
+  padding: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.journal-editor [data-milkdown-root] {
+  min-height: 10rem;
+}
+
+.journal-editor .milkdown {
+  min-height: 10rem;
+}
+
+.journal-editor .editor {
+  min-height: 10rem;
+  outline: none;
+}
+
+.journal-editor .editor p {
+  margin: 0 0 0.75rem;
+}
+
+.journal-editor .editor p:last-child {
+  margin-bottom: 0;
+}
+
+.journal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgb(36 48 43 / 28%);
+  z-index: 1;
+}
+
+.journal-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 56rem);
+  height: min(42rem, calc(100vh - 3rem));
+  max-height: calc(100vh - 3rem);
+  overflow: hidden;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+  outline: none;
+}
+
+.journal-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.journal-dialog .journal-editor {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.journal-dialog .journal-editor [data-milkdown-root],
+.journal-dialog .journal-editor .milkdown,
+.journal-dialog .journal-editor .editor {
+  min-height: 100%;
 }
 
 .category-entry {
@@ -1038,7 +1211,7 @@ button.year-month:focus-visible {
 @media (max-height: 800px) {
   .app-shell {
     padding-top: 1.5rem;
-    padding-bottom: 1.5rem;
+    padding-bottom: 1rem;
   }
 
   .view-panel {
@@ -1072,8 +1245,8 @@ button.year-month:focus-visible {
 @media (max-width: 520px) {
   .app-shell {
     width: min(100% - 2rem, 760px);
-    min-height: calc(100vh - 4rem);
-    padding: 2rem 0;
+    height: 100vh;
+    padding: 2rem 0 1rem;
   }
 
   .view-panel {

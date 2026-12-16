@@ -6,6 +6,7 @@ import CategoryForm from "./CategoryForm";
 type SettingsDialogProps = {
   categories: Category[];
   onAddCategory: (category: Category) => Promise<void>;
+  onCreateVault: () => void;
   onUpdateCategory: (category: Category) => Promise<void>;
   onChooseVault: () => void;
   onDisconnectVault: () => void;
@@ -25,6 +26,7 @@ const settingsSections: { id: SettingsSection; label: string }[] = [
 export default function SettingsDialog({
   categories,
   onAddCategory,
+  onCreateVault,
   onUpdateCategory,
   onChooseVault,
   onDisconnectVault,
@@ -214,9 +216,15 @@ export default function SettingsDialog({
                       )}
                     </div>
                     {storageError && <p className="settings-error" role="alert">{storageError}</p>}
-                    <button className="settings-submit-button" onClick={onChooseVault} type="button">
-                      Change folder
-                    </button>
+                    <div className="settings-storage-actions">
+                      <button className="settings-submit-button" onClick={onChooseVault} type="button">
+                        Change folder
+                      </button>
+                      <button className="settings-create-button" onClick={onCreateVault} type="button">
+                        <span aria-hidden="true" className="button-icon">+</span>
+                        Create new vault
+                      </button>
+                    </div>
                   </section>
                 )}
               </div>

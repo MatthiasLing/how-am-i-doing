@@ -8,6 +8,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_vault_path,
             set_vault_path,
+            create_vault,
             clear_vault_path,
             get_score_category_keys,
             set_score_category_keys,
@@ -101,6 +102,38 @@ fn set_vault_path(app: tauri::AppHandle, vault_path: String) -> Result<String, S
     if !vault_path.is_dir() {
         return Err("Choose an existing folder for your vault.".into());
     }
+
+    let mut settings = load_app_settings(&app)?;
+    let saved_path = vault_path.to_string_lossy().into_owned();
+    settings.vault_path = Some(saved_path.clone());
+    save_app_settings(&app, &settings)?;
+
+    Ok(saved_path)
+}
+
+#[tauri::command]
+fn create_vault(
+    app: tauri::AppHandle,
+    vault_path: String,
+    config: haid_core::Config,
+) -> Result<String, String> {
+    let trimmed_path = vault_path.trim();
+    if trimmed_path.is_empty() {
+        return Err("Choose a folder for your vault.".into());
+    }
+
+    let parent_path = PathBuf::from(trimmed_path);
+    if !parent_path.is_dir() {
+        return Err("Choose an existing parent folder for your new vault.".into());
+    }
+
+    let vault_path = parent_path.join("how-am-i-doing");
+    let vault = haid_vault::Vault::new(&vault_path);
+    if vault.config_path().exists() {
+        return Err("A vault already exists in this folder. Open it instead.".into());
+    }
+    fs::create_dir_all(vault_path.join("entries")).map_err(|error| error.to_string())?;
+    vault.save_config(&config).map_err(|error| error.to_string())?;
 
     let mut settings = load_app_settings(&app)?;
     let saved_path = vault_path.to_string_lossy().into_owned();
