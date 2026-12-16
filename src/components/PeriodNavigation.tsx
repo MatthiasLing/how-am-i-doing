@@ -1,4 +1,15 @@
-import { useCallback, useRef, useState, type CSSProperties, type TouchEvent, type WheelEvent } from "react";
+import { useCallback, useRef, useState, type TouchEvent, type WheelEvent } from "react";
+
+export type PeriodDirection = "next" | "previous";
+
+export function periodContentClassName(
+  direction: PeriodDirection,
+  isDragging: boolean,
+  isSettling: boolean,
+  baseClass = "period-content",
+) {
+  return `${baseClass} ${direction}${isDragging ? " dragging" : ""}${isSettling ? " settling" : ""}`;
+}
 
 export function usePeriodNavigation(onNext: () => void, onPrevious: () => void) {
   const touchStart = useRef<{ x: number; y: number; width: number } | null>(null);
@@ -98,7 +109,6 @@ export function usePeriodNavigation(onNext: () => void, onPrevious: () => void) 
     onWheel: handleWheel,
     dragOffset,
     isSettling,
-    periodStyle: { transform: `translateX(${dragOffset}px)` } as CSSProperties,
     isDragging: dragOffset !== 0 && !isSettling,
   };
 }

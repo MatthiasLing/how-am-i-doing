@@ -1,5 +1,5 @@
 import { useCallback, useMemo, type CSSProperties } from "react";
-import PeriodNavigation, { usePeriodNavigation } from "../components/PeriodNavigation";
+import PeriodNavigation, { periodContentClassName, usePeriodNavigation, type PeriodDirection } from "../components/PeriodNavigation";
 import { buildCalendarDays } from "../dev";
 import { formatDate, useRangeDays } from "../range";
 import { scoreColor } from "../scores";
@@ -25,14 +25,14 @@ export default function YearView({
   onGoToToday: () => void;
   onNavigateYear: (offset: number) => void;
   onSelectMonth: (date: Date) => void;
-  periodDirection: "next" | "previous";
+  periodDirection: PeriodDirection;
   vaultPath: string | null;
   scoreCategoryKeys: string[];
 }) {
   const year = date.getFullYear();
   const goToPreviousYear = useCallback(() => onNavigateYear(-1), [onNavigateYear]);
   const goToNextYear = useCallback(() => onNavigateYear(1), [onNavigateYear]);
-  const { isDragging, isSettling, periodStyle, ...periodNavigation } = usePeriodNavigation(goToNextYear, goToPreviousYear);
+  const { dragOffset, isDragging, isSettling, ...periodNavigation } = usePeriodNavigation(goToNextYear, goToPreviousYear);
   const rangeDays = useRangeDays(
     new Date(year, 0, 1),
     new Date(year, 11, 31),
@@ -66,9 +66,9 @@ export default function YearView({
       />
       <div className="period-viewport" {...periodNavigation}>
         <div
-        className={`period-content ${periodDirection}${isDragging ? " dragging" : ""}${isSettling ? " settling" : ""}`}
+        className={periodContentClassName(periodDirection, isDragging, isSettling)}
           key={date.getTime()}
-          style={periodStyle}
+          style={{ transform: `translateX(${dragOffset}px)` }}
         >
         <div className="year-grid">
         {months.map(({ date, days, label }) => (

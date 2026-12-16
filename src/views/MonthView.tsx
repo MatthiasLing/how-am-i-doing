@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Category } from "../categories";
 import DailyEntryPanel from "../components/DailyEntryPanel";
-import PeriodNavigation, { usePeriodNavigation } from "../components/PeriodNavigation";
+import PeriodNavigation, { periodContentClassName, usePeriodNavigation, type PeriodDirection } from "../components/PeriodNavigation";
 import { buildCalendarDays, devMaxScore } from "../dev";
 import { formatDate, useRangeDays } from "../range";
 import { scoreColor } from "../scores";
@@ -13,6 +13,7 @@ type ScoreStyle = CSSProperties & {
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const legendScores = [0, 2.5, 5, 7.5, devMaxScore];
 const today = new Date();
+const monthFormatter = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 
 function CalendarPanel({
   date,
@@ -93,7 +94,7 @@ export default function MonthView({
   hasVault: boolean;
   onGoToToday: () => void;
   onNavigateMonth: (offset: number) => void;
-  periodDirection: "next" | "previous";
+  periodDirection: PeriodDirection;
   vaultPath: string | null;
   scoreCategoryKeys: string[];
 }) {
@@ -158,7 +159,7 @@ export default function MonthView({
       date={panelDate}
       days={panelDays}
       isCurrentMonth={today.getFullYear() === panelDate.getFullYear() && today.getMonth() === panelDate.getMonth()}
-      monthLabel={new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(panelDate)}
+      monthLabel={monthFormatter.format(panelDate)}
       onSelectDate={setSelectedDate}
       selectedDate={selectedDate}
     />
@@ -176,7 +177,7 @@ export default function MonthView({
       <div className="month-layout">
         <div className="period-viewport" {...periodNavigation}>
           <div
-            className={`period-track ${periodDirection}${isDragging ? " dragging" : ""}${isSettling ? " settling" : ""}`}
+            className={periodContentClassName(periodDirection, isDragging, isSettling, "period-track")}
             key={periodIndex}
             style={{ transform: `translateX(calc(-33.333333% + ${dragOffset}px))` }}
           >

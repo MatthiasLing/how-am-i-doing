@@ -3,14 +3,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import SettingsDialog from "./components/SettingsDialog";
 import StorageSetup from "./components/StorageSetup";
+import type { PeriodDirection } from "./components/PeriodNavigation";
 import { categoriesFromConfig, configFromCategories, type Category, type StoredConfig } from "./categories";
 import { initialCategories } from "./dev";
 import MonthView from "./views/MonthView";
 import YearView from "./views/YearView";
 
 type View = "month" | "year";
-type PeriodDirection = "next" | "previous";
-
 export default function App() {
   const [view, setView] = useState<View>("month");
   const [monthDate, setMonthDate] = useState(() => new Date());
