@@ -237,6 +237,15 @@ export default function DailyEntryPanel({
     }
   }, [categories, date, entries, hasVault, loadedEntry, vaultPath]);
 
+  const saveEntryRef = useRef(saveEntry);
+  useEffect(() => {
+    saveEntryRef.current = saveEntry;
+  }, [saveEntry]);
+
+  useEffect(() => () => {
+    if (dirty) void saveEntryRef.current(journalBody.current);
+  }, [dirty]);
+
   useEffect(() => {
     if (!dirty || !hasVault || !vaultPath || loadedEntry === undefined || (loadedEntry && "error" in loadedEntry)) {
       return;
