@@ -659,7 +659,7 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   align-content: start;
   grid-template-columns: repeat(4, minmax(0, 8.75rem));
   justify-content: center;
-  gap: 0.6rem 1rem;
+  gap: 1rem;
   min-height: 0;
 }
 
@@ -668,9 +668,9 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   flex-direction: column;
   gap: 0.35rem;
   min-width: 0;
-  margin: -0.2rem;
-  padding: 0.2rem;
-  border-radius: var(--radius-tile);
+  margin: -0.4rem;
+  padding: 0.4rem;
+  border-radius: 0.5rem;
   color: inherit;
   background: transparent;
   text-align: left;
