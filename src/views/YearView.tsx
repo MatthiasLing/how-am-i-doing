@@ -14,10 +14,12 @@ export default function YearView({
   hasVault,
   onSelectMonth,
   vaultPath,
+  scoreCategoryKeys,
 }: {
   hasVault: boolean;
   onSelectMonth: (date: Date) => void;
   vaultPath: string | null;
+  scoreCategoryKeys: string[];
 }) {
   const year = currentDate.getFullYear();
   const rangeDays = useRangeDays(
@@ -25,6 +27,7 @@ export default function YearView({
     new Date(year, 11, 31),
     hasVault,
     vaultPath,
+    scoreCategoryKeys,
   );
 
   const months = useMemo(() => {
