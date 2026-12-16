@@ -12,9 +12,11 @@ const monthLabel = new Intl.DateTimeFormat(undefined, { month: "short" });
 
 export default function YearView({
   hasVault,
+  onSelectMonth,
   vaultPath,
 }: {
   hasVault: boolean;
+  onSelectMonth: (date: Date) => void;
   vaultPath: string | null;
 }) {
   const year = currentDate.getFullYear();
@@ -36,7 +38,7 @@ export default function YearView({
         if (!day || !hasVault) return day;
         return { ...day, score: scores.get(formatDate(new Date(year, month, day.day))) };
       });
-      return { days, label: monthLabel.format(firstOfMonth) };
+      return { days, date: firstOfMonth, label: monthLabel.format(firstOfMonth) };
     });
   }, [hasVault, rangeDays, year]);
 
@@ -44,10 +46,16 @@ export default function YearView({
     <section className="view-panel" aria-labelledby="year-heading">
       <p className="period-label" id="year-heading">{year}</p>
       <div className="year-grid">
-        {months.map(({ days, label }) => (
-          <section className="year-month" key={label}>
-            <h2 className="year-month-label">{label}</h2>
-            <div className="year-month-days" aria-hidden="true">
+        {months.map(({ date, days, label }) => (
+          <button
+            className="year-month"
+            key={label}
+            type="button"
+            aria-label={`Open ${label} ${year} in month view`}
+            onClick={() => onSelectMonth(date)}
+          >
+            <span className="year-month-label">{label}</span>
+            <span className="year-month-days" aria-hidden="true">
               {days.map((value, index) => {
                 if (!value) return <span className="year-day empty" key={`empty-${index}`} />;
 
@@ -65,8 +73,8 @@ export default function YearView({
                   />
                 );
               })}
-            </div>
-          </section>
+            </span>
+          </button>
         ))}
       </div>
     </section>
