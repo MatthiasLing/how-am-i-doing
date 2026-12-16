@@ -5,9 +5,12 @@ import type { Category } from "../categories";
 type SettingsDialogProps = {
   categories: Category[];
   onAddCategory: (category: Category) => Promise<void>;
+  onUpdateCategory: (category: Category) => Promise<void>;
   onChooseVault: () => void;
   onDisconnectVault: () => void;
+  onScoreCategoryKeysChange: (keys: string[]) => void;
   storageError: string;
+  scoreCategoryKeys: string[];
   vaultPath: string | null;
 };
 
@@ -39,11 +42,6 @@ function categoryKey(name: string, categories: Category[]) {
   return key;
 }
 
-function describeInput(category: Category) {
-  if (category.type === "boolean") return "True / false";
-  return `${category.min} to ${category.max}, increment ${category.step}`;
-}
-
 function numericInputValue(event: ChangeEvent<HTMLInputElement>): NumericInputValue {
   return event.target.value === "" || Number.isNaN(event.target.valueAsNumber)
     ? ""
@@ -53,9 +51,12 @@ function numericInputValue(event: ChangeEvent<HTMLInputElement>): NumericInputVa
 export default function SettingsDialog({
   categories,
   onAddCategory,
+  onUpdateCategory,
   onChooseVault,
   onDisconnectVault,
+  onScoreCategoryKeysChange,
   storageError,
+  scoreCategoryKeys,
   vaultPath,
 }: SettingsDialogProps) {
   const [open, setOpen] = useState(false);
@@ -67,6 +68,9 @@ export default function SettingsDialog({
   const [max, setMax] = useState<NumericInputValue>(10);
   const [step, setStep] = useState<NumericInputValue>(1);
   const [error, setError] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingCategoryKey, setEditingCategoryKey] = useState<string | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const resetForm = useCallback(() => {
     setName("");
@@ -77,6 +81,30 @@ export default function SettingsDialog({
     setStep(1);
     setError("");
   }, []);
+
+  const openAddForm = useCallback(() => {
+    resetForm();
+    setEditingCategoryKey(null);
+    setFormOpen(true);
+  }, [resetForm]);
+
+  const openEditForm = useCallback((category: Category) => {
+    setEditingCategoryKey(category.key);
+    setName(category.name);
+    setDescription(category.description);
+    setInputType(category.type);
+    setMin(category.type === "numeric" ? category.min : 0);
+    setMax(category.type === "numeric" ? category.max : 10);
+    setStep(category.type === "numeric" ? category.step : 1);
+    setError("");
+    setFormOpen(true);
+  }, []);
+
+  const closeForm = useCallback(() => {
+    setFormOpen(false);
+    setEditingCategoryKey(null);
+    resetForm();
+  }, [resetForm]);
 
   const handleSectionChange = useCallback((event: MouseEvent<HTMLButtonElement>) => {
     const nextSection = event.currentTarget.dataset.section;
@@ -100,18 +128,20 @@ export default function SettingsDialog({
       return;
     }
 
-    const key = categoryKey(trimmedName, categories);
+    const key = editingCategoryKey ?? categoryKey(trimmedName, categories);
     const trimmedDescription = description.trim();
+    const existingCategory = categories.find((category) => category.key === editingCategoryKey);
 
     try {
       if (inputType === "boolean") {
-        await onAddCategory({
+        const nextCategory: Category = {
           key,
           name: trimmedName,
           description: trimmedDescription,
           type: "boolean",
-          initialValue: false,
-        });
+          initialValue: existingCategory?.type === "boolean" ? existingCategory.initialValue : false,
+        };
+        await (editingCategoryKey ? onUpdateCategory(nextCategory) : onAddCategory(nextCategory));
       } else {
         const minValue = min === "" ? NaN : min;
         const maxValue = max === "" ? NaN : max;
@@ -134,7 +164,7 @@ export default function SettingsDialog({
           return;
         }
 
-        await onAddCategory({
+        const nextCategory: Category = {
           key,
           name: trimmedName,
           description: trimmedDescription,
@@ -142,16 +172,17 @@ export default function SettingsDialog({
           min: minValue,
           max: maxValue,
           step: stepValue,
-          initialValue: minValue,
-        });
+          initialValue: existingCategory?.type === "numeric" ? existingCategory.initialValue : minValue,
+        };
+        await (editingCategoryKey ? onUpdateCategory(nextCategory) : onAddCategory(nextCategory));
       }
     } catch (submissionError) {
       setError(submissionError instanceof Error ? submissionError.message : "Could not save category.");
       return;
     }
 
-    resetForm();
-  }, [categories, description, inputType, max, min, name, onAddCategory, resetForm, step]);
+    closeForm();
+  }, [categories, closeForm, description, editingCategoryKey, inputType, max, min, name, onAddCategory, onUpdateCategory, step]);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -195,8 +226,12 @@ export default function SettingsDialog({
                       Configure the categories you track each day.
                     </Dialog.Description>
 
+                    {formOpen && (
                     <form className="category-form" onSubmit={handleSubmit} noValidate>
-                      <h3 className="settings-section-heading">New category</h3>
+                      <div className="category-form-heading">
+                        <h3 className="settings-section-heading">{editingCategoryKey ? "Edit category" : "New category"}</h3>
+                        <button className="settings-cancel-button" onClick={closeForm} type="button">Cancel</button>
+                      </div>
                       <label className="settings-field">
                         <span>Name</span>
                         <input
@@ -278,11 +313,52 @@ export default function SettingsDialog({
 
                       {error && <p className="settings-error" role="alert">{error}</p>}
 
-                      <button className="settings-submit-button" type="submit">Add category</button>
+                      <button className="settings-submit-button" type="submit">
+                        {editingCategoryKey ? "Save category" : "Add category"}
+                      </button>
                     </form>
+                    )}
 
                     <section className="settings-categories" aria-label="Configured categories">
-                      <h3 className="settings-section-heading">Categories</h3>
+                      <div className="category-list-heading">
+                        <h3 className="settings-section-heading">Categories</h3>
+                        <div className="category-list-actions">
+                          <button
+                            aria-expanded={filterOpen}
+                            className="settings-filter-button"
+                            onClick={() => setFilterOpen((open) => !open)}
+                            type="button"
+                          >
+                            Filter
+                          </button>
+                          {!formOpen && (
+                            <button className="settings-add-button" onClick={openAddForm} type="button">Add category</button>
+                          )}
+                        </div>
+                      </div>
+                      {filterOpen && (
+                        <div className="settings-filter-menu" aria-label="Score categories">
+                          {categories.filter((category) => category.type === "numeric").map((category) => (
+                            <label className="settings-filter-option" key={category.key}>
+                              <input
+                                checked={scoreCategoryKeys.length === 0 || scoreCategoryKeys.includes(category.key)}
+                                onChange={() => {
+                                  const nextKeys = scoreCategoryKeys.length === 0
+                                    ? categories
+                                      .filter((item) => item.type === "numeric" && item.key !== category.key)
+                                      .map((item) => item.key)
+                                    : scoreCategoryKeys.includes(category.key)
+                                      ? scoreCategoryKeys.filter((key) => key !== category.key)
+                                      : [...scoreCategoryKeys, category.key];
+                                  onScoreCategoryKeysChange(nextKeys);
+                                }}
+                                type="checkbox"
+                              />
+                              {category.name}
+                            </label>
+                          ))}
+                        </div>
+                      )}
                       <ul className="settings-category-list">
                         {categories.map((category) => (
                           <li className="settings-category-item" key={category.key}>
@@ -290,7 +366,32 @@ export default function SettingsDialog({
                               <strong>{category.name}</strong>
                               {category.description && <span>{category.description}</span>}
                             </div>
-                            <small>{describeInput(category)}</small>
+                            <div className="settings-category-meta">
+                              {category.type === "numeric" && (
+                                !(scoreCategoryKeys.length === 0 || scoreCategoryKeys.includes(category.key)) && (
+                                  <svg
+                                    aria-label={`${category.name} hidden from scores`}
+                                    className="score-category-hidden"
+                                    role="img"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <title>{`${category.name} hidden from scores`}</title>
+                                    <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+                                    <circle cx="12" cy="12" r="2.5" />
+                                    <path d="m3 3 18 18" />
+                                  </svg>
+                                )
+                              )}
+                              <button
+                                aria-label={`Edit ${category.name}`}
+                                className="settings-edit-button"
+                                onClick={() => openEditForm(category)}
+                                title={`Edit ${category.name}`}
+                                type="button"
+                              >
+                                ✎
+                              </button>
+                            </div>
                           </li>
                         ))}
                       </ul>

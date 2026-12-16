@@ -437,6 +437,44 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   padding: 0.65rem 1rem;
 }
 
+.category-form-heading,
+.category-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.category-list-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.settings-add-button,
+.settings-filter-button,
+.settings-cancel-button,
+.settings-edit-button {
+  padding: 0.45rem 0.7rem;
+  color: var(--color-muted);
+  background: transparent;
+  font-size: 0.78rem;
+}
+
+.settings-add-button,
+.settings-filter-button,
+.settings-edit-button {
+  border: 1px solid var(--color-border);
+}
+
+.settings-add-button:hover,
+.settings-filter-button:hover,
+.settings-edit-button:hover,
+.settings-cancel-button:hover {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
 .settings-category-list {
   display: flex;
   flex-direction: column;
@@ -457,7 +495,7 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   background: var(--color-page);
 }
 
-.settings-category-item div {
+.settings-category-item > div:first-child {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -478,6 +516,57 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 .settings-category-item small {
   flex-shrink: 0;
   font-weight: 700;
+}
+
+.settings-category-meta {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.score-category-hidden {
+  display: inline-flex;
+  width: 1.35rem;
+  height: 1.35rem;
+  color: var(--color-accent);
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.settings-edit-button {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.settings-category-item:hover .settings-edit-button,
+.settings-category-item:focus-within .settings-edit-button {
+  opacity: 1;
+}
+
+.settings-filter-menu {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  background: var(--color-page);
+}
+
+.settings-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--color-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.settings-filter-option input {
+  accent-color: var(--color-accent);
 }
 
 .view-panel {
@@ -610,6 +699,9 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 }
 
 .day-warning {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
