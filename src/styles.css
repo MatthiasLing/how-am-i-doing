@@ -129,8 +129,8 @@ button:not(.calendar-day):hover {
   font-size: 0.75rem;
 }
 
-.period-today-button:hover,
-.period-today-button:focus-visible {
+button.period-today-button:hover,
+button.period-today-button:focus-visible {
   color: var(--color-accent);
   background: color-mix(in srgb, var(--color-page), var(--color-accent) 10%);
   outline: none;
@@ -627,55 +627,16 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   overflow: hidden;
 }
 
-.period-content {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  animation-duration: 560ms;
-  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
-  animation-fill-mode: both;
-  transition: transform 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
 .period-track {
   display: flex;
-  width: 300%;
   min-height: 0;
   flex: 1;
-  transform: translateX(-33.333333%);
-  transition: transform 560ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  touch-action: pan-y pinch-zoom;
 }
 
 .period-track .calendar-card {
-  flex: 0 0 33.333333%;
-}
-
-.period-track.next {
-  animation: period-track-previous 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
-}
-
-.period-track.previous {
-  animation: period-track-next 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
-}
-
-.period-track.dragging {
-  animation: none;
-  transition: none;
-}
-
-.period-track.settling {
-  animation: none;
-}
-
-@keyframes period-track-next {
-  from { transform: translateX(-66.666666%); }
-  to { transform: translateX(-33.333333%); }
-}
-
-@keyframes period-track-previous {
-  from { transform: translateX(0); }
-  to { transform: translateX(-33.333333%); }
+  flex: 0 0 100%;
+  min-width: 0;
 }
 
 .period-viewport {
@@ -685,32 +646,6 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   flex: 1;
   flex-direction: column;
   overflow: hidden;
-}
-
-.period-content.dragging {
-  transition: none;
-}
-
-.period-content.settling {
-  animation: none;
-}
-
-.period-content.next {
-  animation-name: period-slide-previous;
-}
-
-.period-content.previous {
-  animation-name: period-slide-next;
-}
-
-@keyframes period-slide-next {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
-}
-
-@keyframes period-slide-previous {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0); }
 }
 
 .app-header {
@@ -892,7 +827,8 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 
 .year-grid {
   display: grid;
-  flex: 1;
+  flex: 0 0 100%;
+  min-width: 0;
   align-content: start;
   grid-template-columns: repeat(4, minmax(0, 8.75rem));
   justify-content: center;

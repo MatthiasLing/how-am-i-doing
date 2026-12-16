@@ -3,7 +3,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import SettingsDialog from "./components/SettingsDialog";
 import StorageSetup from "./components/StorageSetup";
-import type { PeriodDirection } from "./components/PeriodNavigation";
 import { categoriesFromConfig, configFromCategories, type Category, type StoredConfig } from "./categories";
 import { initialCategories } from "./dev";
 import MonthView from "./views/MonthView";
@@ -13,7 +12,6 @@ type View = "month" | "year";
 export default function App() {
   const [view, setView] = useState<View>("month");
   const [monthDate, setMonthDate] = useState(() => new Date());
-  const [periodDirection, setPeriodDirection] = useState<PeriodDirection>("next");
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [scoreCategoryKeys, setScoreCategoryKeys] = useState<string[]>([]);
   const [config, setConfig] = useState<StoredConfig | null>(null);
@@ -111,12 +109,10 @@ export default function App() {
   }, []);
 
   const navigateMonth = useCallback((offset: number) => {
-    setPeriodDirection(offset >= 0 ? "next" : "previous");
     setMonthDate((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
   }, []);
 
   const navigateYear = useCallback((offset: number) => {
-    setPeriodDirection(offset >= 0 ? "next" : "previous");
     setMonthDate((current) => new Date(current.getFullYear() + offset, current.getMonth(), 1));
   }, []);
 
@@ -126,7 +122,6 @@ export default function App() {
   }, []);
 
   const goToToday = useCallback(() => {
-    setPeriodDirection("next");
     setMonthDate(new Date());
   }, []);
 
@@ -187,7 +182,6 @@ export default function App() {
           onGoToToday={goToToday}
           onNavigateYear={navigateYear}
           onSelectMonth={selectMonth}
-          periodDirection={periodDirection}
           scoreCategoryKeys={scoreCategoryKeys}
           vaultPath={vaultPath}
         />
@@ -198,7 +192,6 @@ export default function App() {
           hasVault={vaultPath !== null}
           onGoToToday={goToToday}
           onNavigateMonth={navigateMonth}
-          periodDirection={periodDirection}
           scoreCategoryKeys={scoreCategoryKeys}
           vaultPath={vaultPath}
         />

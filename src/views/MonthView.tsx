@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Category } from "../categories";
 import DailyEntryPanel from "../components/DailyEntryPanel";
-import PeriodNavigation, { periodContentClassName, usePeriodNavigation, type PeriodDirection } from "../components/PeriodNavigation";
+import PeriodNavigation from "../components/PeriodNavigation";
+import { usePeriodCarousel } from "../components/PeriodCarousel";
 import { buildCalendarDays, devMaxScore } from "../dev";
 import { formatDate, useRangeDays } from "../range";
 import { scoreColor } from "../scores";
@@ -85,7 +86,6 @@ export default function MonthView({
   hasVault,
   onGoToToday,
   onNavigateMonth,
-  periodDirection,
   vaultPath,
   scoreCategoryKeys,
 }: {
@@ -94,7 +94,6 @@ export default function MonthView({
   hasVault: boolean;
   onGoToToday: () => void;
   onNavigateMonth: (offset: number) => void;
-  periodDirection: PeriodDirection;
   vaultPath: string | null;
   scoreCategoryKeys: string[];
 }) {
@@ -119,8 +118,8 @@ export default function MonthView({
   }, [selectedDate]);
   const goToPreviousMonth = useCallback(() => onNavigateMonth(-1), [onNavigateMonth]);
   const goToNextMonth = useCallback(() => onNavigateMonth(1), [onNavigateMonth]);
-  const { dragOffset, isDragging, isSettling, ...periodNavigation } = usePeriodNavigation(goToNextMonth, goToPreviousMonth);
   const periodIndex = date.getFullYear() * 12 + date.getMonth();
+  const { emblaRef } = usePeriodCarousel(periodIndex, goToNextMonth, goToPreviousMonth);
 
   const days = useMemo(() => {
     const calendarDays = buildCalendarDays(date, !hasVault);
@@ -175,12 +174,8 @@ export default function MonthView({
       />
 
       <div className="month-layout">
-        <div className="period-viewport" {...periodNavigation}>
-          <div
-            className={periodContentClassName(periodDirection, isDragging, isSettling, "period-track")}
-            key={periodIndex}
-            style={{ transform: `translateX(calc(-33.333333% + ${dragOffset}px))` }}
-          >
+        <div className="period-viewport" ref={emblaRef}>
+          <div className="period-track embla__container">
             {calendarPanel(previousDate, previousDays)}
             {calendarPanel(date, days)}
             {calendarPanel(nextDate, nextDays)}
