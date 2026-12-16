@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Category } from "../categories";
 import DailyEntryPanel from "../components/DailyEntryPanel";
 import { buildCalendarDays, devMaxScore } from "../dev";
@@ -17,12 +17,14 @@ export default function MonthView({
   categories,
   date,
   hasVault,
+  onNavigateMonth,
   vaultPath,
   scoreCategoryKeys,
 }: {
   categories: Category[];
   date: Date;
   hasVault: boolean;
+  onNavigateMonth: (offset: number) => void;
   vaultPath: string | null;
   scoreCategoryKeys: string[];
 }) {
@@ -38,10 +40,15 @@ export default function MonthView({
   const [selectedDate, setSelectedDate] = useState(() =>
     formatDate(isCurrentMonth ? today : monthStart),
   );
+  useEffect(() => {
+    setSelectedDate(formatDate(isCurrentMonth ? today : monthStart));
+  }, [isCurrentMonth, monthStart.getTime()]);
   const [liveScores, setLiveScores] = useState<Record<string, number | null>>({});
   const handleScoreChange = useCallback((score: number | null) => {
     setLiveScores((current) => ({ ...current, [selectedDate]: score }));
   }, [selectedDate]);
+  const goToPreviousMonth = useCallback(() => onNavigateMonth(-1), [onNavigateMonth]);
+  const goToNextMonth = useCallback(() => onNavigateMonth(1), [onNavigateMonth]);
 
   const days = useMemo(() => {
     const calendarDays = buildCalendarDays(date, !hasVault);
@@ -68,7 +75,25 @@ export default function MonthView({
 
   return (
     <section className="view-panel" aria-labelledby="month-heading">
-      <p className="period-label" id="month-heading">{monthLabel}</p>
+      <div className="period-navigation">
+        <button
+          aria-label="Previous month"
+          className="period-navigation-button"
+          onClick={goToPreviousMonth}
+          type="button"
+        >
+          ←
+        </button>
+        <p className="period-label" id="month-heading">{monthLabel}</p>
+        <button
+          aria-label="Next month"
+          className="period-navigation-button"
+          onClick={goToNextMonth}
+          type="button"
+        >
+          →
+        </button>
+      </div>
 
       <div className="month-layout">
         <section className="calendar-card" aria-label={`${monthLabel} calendar`}>
