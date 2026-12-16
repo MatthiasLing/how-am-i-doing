@@ -47,6 +47,8 @@ export default function MonthView({
   const handleScoreChange = useCallback((score: number | null) => {
     setLiveScores((current) => ({ ...current, [selectedDate]: score }));
   }, [selectedDate]);
+  const goToPreviousMonth = useCallback(() => onNavigateMonth(-1), [onNavigateMonth]);
+  const goToNextMonth = useCallback(() => onNavigateMonth(1), [onNavigateMonth]);
 
   const days = useMemo(() => {
     const calendarDays = buildCalendarDays(date, !hasVault);
@@ -77,7 +79,7 @@ export default function MonthView({
         <button
           aria-label="Previous month"
           className="period-navigation-button"
-          onClick={() => onNavigateMonth(-1)}
+          onClick={goToPreviousMonth}
           type="button"
         >
           ←
@@ -86,7 +88,7 @@ export default function MonthView({
         <button
           aria-label="Next month"
           className="period-navigation-button"
-          onClick={() => onNavigateMonth(1)}
+          onClick={goToNextMonth}
           type="button"
         >
           →

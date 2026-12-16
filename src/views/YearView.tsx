@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from "react";
+import { useCallback, useMemo, type CSSProperties } from "react";
 import { buildCalendarDays } from "../dev";
 import { formatDate, useRangeDays } from "../range";
 import { scoreColor } from "../scores";
@@ -25,6 +25,8 @@ export default function YearView({
   scoreCategoryKeys: string[];
 }) {
   const year = date.getFullYear();
+  const goToPreviousYear = useCallback(() => onNavigateYear(-1), [onNavigateYear]);
+  const goToNextYear = useCallback(() => onNavigateYear(1), [onNavigateYear]);
   const rangeDays = useRangeDays(
     new Date(year, 0, 1),
     new Date(year, 11, 31),
@@ -54,7 +56,7 @@ export default function YearView({
         <button
           aria-label="Previous year"
           className="period-navigation-button"
-          onClick={() => onNavigateYear(-1)}
+          onClick={goToPreviousYear}
           type="button"
         >
           ←
@@ -63,7 +65,7 @@ export default function YearView({
         <button
           aria-label="Next year"
           className="period-navigation-button"
-          onClick={() => onNavigateYear(1)}
+          onClick={goToNextYear}
           type="button"
         >
           →

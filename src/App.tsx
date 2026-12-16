@@ -109,6 +109,19 @@ export default function App() {
     }
   }, []);
 
+  const navigateMonth = useCallback((offset: number) => {
+    setMonthDate((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
+  }, []);
+
+  const navigateYear = useCallback((offset: number) => {
+    setMonthDate((current) => new Date(current.getFullYear() + offset, current.getMonth(), 1));
+  }, []);
+
+  const selectMonth = useCallback((date: Date) => {
+    setMonthDate(date);
+    setView("month");
+  }, []);
+
   if (vaultPath === undefined) {
     return <main className="app-shell"><section className="storage-setup"><p>Loading storage…</p></section></main>;
   }
@@ -163,13 +176,8 @@ export default function App() {
         <YearView
           date={monthDate}
           hasVault={vaultPath !== null}
-          onNavigateYear={(offset) => {
-            setMonthDate((current) => new Date(current.getFullYear() + offset, current.getMonth(), 1));
-          }}
-          onSelectMonth={(date) => {
-            setMonthDate(date);
-            setView("month");
-          }}
+          onNavigateYear={navigateYear}
+          onSelectMonth={selectMonth}
           scoreCategoryKeys={scoreCategoryKeys}
           vaultPath={vaultPath}
         />
@@ -178,9 +186,7 @@ export default function App() {
           categories={categories}
           date={monthDate}
           hasVault={vaultPath !== null}
-          onNavigateMonth={(offset) => {
-            setMonthDate((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
-          }}
+          onNavigateMonth={navigateMonth}
           scoreCategoryKeys={scoreCategoryKeys}
           vaultPath={vaultPath}
         />
