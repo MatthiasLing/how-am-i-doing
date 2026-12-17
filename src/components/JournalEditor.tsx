@@ -5,7 +5,7 @@ import { listener, listenerConfigCtx, listenerCtx } from "@milkdown/plugin-liste
 import { Milkdown, MilkdownProvider, useEditor } from "@milkdown/react";
 import { nord } from "@milkdown/theme-nord";
 import { $prose, $view } from "@milkdown/utils";
-import { Plugin } from "@milkdown/prose/state";
+import { Plugin, PluginKey } from "@milkdown/prose/state";
 import type { EditorView, NodeViewConstructor } from "@milkdown/prose/view";
 import { invoke } from "@tauri-apps/api/core";
 import "@milkdown/theme-nord/style.css";
@@ -71,6 +71,7 @@ function imageNodeView(vaultPath: string): NodeViewConstructor {
 
 function imageUploadPlugin(vaultPath: string, date: string, onError: (error: unknown) => void) {
   return $prose(() => new Plugin({
+    key: new PluginKey("journal-image-upload"),
     props: {
       handleDrop(view, event) {
         const file = Array.from(event.dataTransfer?.files ?? []).find((item) => item.type.startsWith("image/"));
