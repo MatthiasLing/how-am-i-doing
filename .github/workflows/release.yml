@@ -47,7 +47,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: how am i doing ${{ github.ref_name }}
-          releaseBody: Download the DMG for your Mac and open it to install the app.
+          releaseBody: Download the DMG to install the app, or download the app archive and extract it to run the app directly.
           releaseDraft: false
           prerelease: false
-          args: --target ${{ matrix.target }} --bundles dmg
+          args: --target ${{ matrix.target }} --bundles app,dmg
