@@ -661,6 +661,43 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   transition: opacity 120ms ease;
 }
 
+.settings-confirmation-dialog {
+  width: min(100%, 24rem);
+  height: auto;
+}
+
+.settings-confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.5rem;
+}
+
+.settings-confirmation-actions .settings-cancel-button,
+.settings-delete-confirm-button {
+  padding: 0.65rem 1rem;
+}
+
+.settings-confirmation-actions .settings-cancel-button {
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  background: var(--color-page);
+}
+
+.settings-confirmation-actions .settings-cancel-button:hover {
+  color: var(--color-heading);
+  background: #e8eeea;
+}
+
+.settings-delete-confirm-button {
+  color: var(--color-on-accent);
+  background: #9b4d4d;
+}
+
+.settings-delete-confirm-button:hover {
+  background: #7f3d3d;
+}
+
 .settings-category-item:hover .settings-edit-button,
 .settings-category-item:hover .settings-delete-button,
 .settings-category-item:focus-within .settings-edit-button,

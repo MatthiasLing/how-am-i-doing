@@ -42,6 +42,7 @@ export default function SettingsDialog({
   const [formOpen, setFormOpen] = useState(false);
   const [editingCategoryKey, setEditingCategoryKey] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
 
   const openAddForm = useCallback(() => {
     setEditingCategoryKey(null);
@@ -57,11 +58,6 @@ export default function SettingsDialog({
     setFormOpen(false);
     setEditingCategoryKey(null);
   }, []);
-
-  const deleteCategory = useCallback(async (category: Category) => {
-    if (!window.confirm(`Delete ${category.name}?`)) return;
-    await onDeleteCategory(category.key);
-  }, [onDeleteCategory]);
 
   const handleSectionChange = useCallback((event: MouseEvent<HTMLButtonElement>) => {
     const nextSection = event.currentTarget.dataset.section;
@@ -198,7 +194,7 @@ export default function SettingsDialog({
                               <button
                                 aria-label={`Delete ${category.name}`}
                                 className="settings-delete-button"
-                                onClick={() => void deleteCategory(category)}
+                                onClick={() => setDeletingCategory(category)}
                                 title={`Delete ${category.name}`}
                                 type="button"
                               >
@@ -245,6 +241,39 @@ export default function SettingsDialog({
                 )}
               </div>
             </div>
+            <Dialog.Root
+              open={deletingCategory !== null}
+              onOpenChange={(nextOpen) => {
+                if (!nextOpen) setDeletingCategory(null);
+              }}
+            >
+              <Dialog.Portal>
+                <Dialog.Overlay className="settings-backdrop">
+                  <Dialog.Content className="settings-dialog settings-confirmation-dialog">
+                    <Dialog.Title className="settings-heading">Delete category?</Dialog.Title>
+                    <Dialog.Description className="settings-description">
+                      {deletingCategory && `Delete “${deletingCategory.name}”? This cannot be undone.`}
+                    </Dialog.Description>
+                    <div className="settings-confirmation-actions">
+                      <Dialog.Close asChild>
+                        <button className="settings-cancel-button" type="button">Cancel</button>
+                      </Dialog.Close>
+                      <button
+                        className="settings-delete-confirm-button"
+                        onClick={async () => {
+                          if (!deletingCategory) return;
+                          await onDeleteCategory(deletingCategory.key);
+                          setDeletingCategory(null);
+                        }}
+                        type="button"
+                      >
+                        Delete category
+                      </button>
+                    </div>
+                  </Dialog.Content>
+                </Dialog.Overlay>
+              </Dialog.Portal>
+            </Dialog.Root>
           </Dialog.Content>
         </Dialog.Overlay>
       </Dialog.Portal>
