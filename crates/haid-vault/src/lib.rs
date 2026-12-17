@@ -211,12 +211,86 @@ impl Vault {
             .map_err(|source| VaultError::Io { path, source })
     }
 
+    pub fn save_asset(
+        &self,
+        date: NaiveDate,
+        original_name: &str,
+        contents: &[u8],
+    ) -> Result<String, VaultError> {
+        let original_path = Path::new(original_name);
+        let stem = original_path
+            .file_stem()
+            .and_then(|value| value.to_str())
+            .filter(|value| !value.is_empty())
+            .unwrap_or("image");
+        let extension = original_path
+            .extension()
+            .and_then(|value| value.to_str())
+            .filter(|value| !value.is_empty())
+            .map(|value| format!(".{value}"))
+            .unwrap_or_default();
+        let stem = sanitize_asset_name(stem);
+        let assets = self.root.join("assets");
+        fs::create_dir_all(&assets).map_err(|source| VaultError::Io {
+            path: assets.clone(),
+            source,
+        })?;
+
+        let prefix = format!("{}-{stem}", date.format("%Y-%m-%d"));
+        let mut suffix = 0;
+        let (name, path) = loop {
+            let name = if suffix == 0 {
+                format!("{prefix}{extension}")
+            } else {
+                format!("{prefix}-{suffix}{extension}")
+            };
+            let path = assets.join(&name);
+            if !path.exists() {
+                break (name, path);
+            }
+            suffix += 1;
+        };
+
+        atomic_replace::write(&path, contents).map_err(|source| VaultError::Io { path, source })?;
+        Ok(name)
+    }
+
+    pub fn load_asset(&self, name: &str) -> Result<Vec<u8>, VaultError> {
+        let path = Path::new(name);
+        if path.file_name().and_then(|value| value.to_str()) != Some(name) {
+            return Err(VaultError::Io {
+                path: self.root.join("assets").join(name),
+                source: io::Error::new(io::ErrorKind::InvalidInput, "invalid asset name"),
+            });
+        }
+        let path = self.root.join("assets").join(name);
+        fs::read(&path).map_err(|source| VaultError::Io { path, source })
+    }
+
     pub fn cleanup_stale_temps(&self) -> Result<(), VaultError> {
         let entries = self.root.join("entries");
         if !entries.exists() {
             return Ok(());
         }
         cleanup_dir(&entries)
+    }
+}
+
+fn sanitize_asset_name(value: &str) -> String {
+    let sanitized: String = value
+        .chars()
+        .map(|character| {
+            if character.is_ascii_alphanumeric() || matches!(character, '-' | '_') {
+                character
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    if sanitized.trim_matches('-').is_empty() {
+        "image".into()
+    } else {
+        sanitized.trim_matches('-').into()
     }
 }
 
@@ -322,6 +396,25 @@ mod tests {
             ]
         );
         assert!(vault.load_range(missing_date, first).unwrap().is_empty());
+    }
+
+    #[test]
+    fn saves_assets_with_date_and_collision_suffix() {
+        let directory = tempfile::tempdir().unwrap();
+        let vault = Vault::new(directory.path());
+        let date = NaiveDate::from_ymd_opt(2026, 12, 13).unwrap();
+
+        let first = vault
+            .save_asset(date, "sunset photo.png", b"first")
+            .unwrap();
+        let second = vault
+            .save_asset(date, "sunset photo.png", b"second")
+            .unwrap();
+
+        assert_eq!(first, "2026-12-13-sunset-photo.png");
+        assert_eq!(second, "2026-12-13-sunset-photo-1.png");
+        assert_eq!(vault.load_asset(&first).unwrap(), b"first");
+        assert_eq!(vault.load_asset(&second).unwrap(), b"second");
     }
 
     #[test]
