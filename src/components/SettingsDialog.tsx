@@ -126,6 +126,7 @@ export default function SettingsDialog({
                           <button
                             aria-expanded={filterOpen}
                             className="settings-filter-button"
+                            disabled={categories.length === 0}
                             onClick={() => setFilterOpen((open) => !open)}
                             type="button"
                           >
