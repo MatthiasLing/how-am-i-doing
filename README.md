@@ -25,3 +25,14 @@ cargo run -p haid -- --vault /path/to/haid cleanup
 ```
 
 The vault path defaults to the current directory when `--vault` is omitted.
+
+## Releasing
+
+Push a version tag to build Apple Silicon and Intel DMGs and publish them as a GitHub Release:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The macOS builds are unsigned, so users may need to approve the app in macOS Privacy & Security settings.
