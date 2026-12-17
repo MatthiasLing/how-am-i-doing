@@ -5,7 +5,7 @@ import PeriodNavigation from "../components/PeriodNavigation";
 import { usePeriodCarousel } from "../components/PeriodCarousel";
 import { buildCalendarDays } from "../dev";
 import { formatDate, useRangeDays } from "../range";
-import { scoreColor } from "../scores";
+import { formatScore, scoreColor } from "../scores";
 
 type ScoreStyle = CSSProperties & {
   "--score-color"?: string;
@@ -57,12 +57,12 @@ function CalendarPanel({
               style={style}
               type="button"
               aria-current={isToday ? "date" : undefined}
-              aria-label={`${monthLabel}, ${day}${hasError ? ", invalid entry" : hasScore ? `, score ${score}` : ", no score"}`}
+              aria-label={`${monthLabel}, ${day}${hasError ? ", invalid entry" : hasScore ? `, score ${formatScore(score)}` : ", no score"}`}
               onClick={() => onSelectDate(dateKey)}
               title={hasError ? "This entry could not be read." : undefined}
             >
               <span className="day-number" aria-hidden="true">{day}</span>
-              {hasScore && <span className="day-score" aria-hidden="true">{score}</span>}
+              {hasScore && <span className="day-score" aria-hidden="true">{formatScore(score)}</span>}
               {hasError && <span className="day-warning" aria-hidden="true">!</span>}
             </button>
           );
