@@ -2,6 +2,9 @@
 
 A desktop app that longitudinally tracks and reports on a user's mood and engagement across several areas. A smarter, simpler journal.
 
+<img width="1070" height="681" alt="image" src="https://github.com/user-attachments/assets/444f57f5-af32-495c-bb06-585e1db1146b" />
+
+
 ## Development
 
 Install the frontend tooling, then start the desktop shell with:
