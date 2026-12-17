@@ -360,6 +360,7 @@ mod tests {
             categories: vec![haid_core::CategoryDefinition {
                 key: "sleep".into(),
                 display_name: "Sleep".into(),
+                description: "How rested I feel".into(),
                 category_type: haid_core::CategoryType::Numeric {
                     range: [0.0, 10.0],
                     step: 0.5,

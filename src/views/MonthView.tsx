@@ -3,7 +3,7 @@ import type { Category } from "../categories";
 import DailyEntryPanel from "../components/DailyEntryPanel";
 import PeriodNavigation from "../components/PeriodNavigation";
 import { usePeriodCarousel } from "../components/PeriodCarousel";
-import { buildCalendarDays, devMaxScore } from "../dev";
+import { buildCalendarDays } from "../dev";
 import { formatDate, useRangeDays } from "../range";
 import { scoreColor } from "../scores";
 

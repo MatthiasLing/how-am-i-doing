@@ -10,6 +10,7 @@ fn config() -> Config {
             .map(|key| CategoryDefinition {
                 key: key.into(),
                 display_name: key.into(),
+                description: "".into(),
                 category_type: CategoryType::Numeric {
                     range: [0.0, 10.0],
                     step: 0.5,

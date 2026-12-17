@@ -564,7 +564,8 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 .settings-add-button,
 .settings-filter-button,
 .settings-cancel-button,
-.settings-edit-button {
+.settings-edit-button,
+.settings-delete-button {
   padding: 0.45rem 0.7rem;
   color: var(--color-muted);
   background: transparent;
@@ -573,16 +574,25 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 
 .settings-add-button,
 .settings-filter-button,
-.settings-edit-button {
+.settings-edit-button,
+.settings-delete-button {
   border: 1px solid var(--color-border);
 }
 
 .settings-add-button:hover,
 .settings-filter-button:hover,
 .settings-edit-button:hover,
+.settings-delete-button:hover,
 .settings-cancel-button:hover {
   color: var(--color-on-accent);
   background: var(--color-accent);
+}
+
+.settings-filter-button:disabled {
+  color: var(--color-muted-light);
+  background: transparent;
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .settings-category-list {
@@ -652,8 +662,53 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   transition: opacity 120ms ease;
 }
 
+.settings-delete-button {
+  color: #9b4d4d;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.settings-confirmation-dialog {
+  width: min(100%, 24rem);
+  height: auto;
+}
+
+.settings-confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.5rem;
+}
+
+.settings-confirmation-actions .settings-cancel-button,
+.settings-delete-confirm-button {
+  padding: 0.65rem 1rem;
+}
+
+.settings-confirmation-actions .settings-cancel-button {
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  background: var(--color-page);
+}
+
+.settings-confirmation-actions .settings-cancel-button:hover {
+  color: var(--color-heading);
+  background: #e8eeea;
+}
+
+.settings-delete-confirm-button {
+  color: var(--color-on-accent);
+  background: #9b4d4d;
+}
+
+.settings-delete-confirm-button:hover {
+  background: #7f3d3d;
+}
+
 .settings-category-item:hover .settings-edit-button,
-.settings-category-item:focus-within .settings-edit-button {
+.settings-category-item:hover .settings-delete-button,
+.settings-category-item:focus-within .settings-edit-button,
+.settings-category-item:focus-within .settings-delete-button {
   opacity: 1;
 }
 
@@ -886,7 +941,7 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   flex-direction: column;
   gap: 0.35rem;
   min-width: 0;
-  margin: -0.4rem;
+  margin: 0;
   padding: 0.4rem;
   border-radius: 0.5rem;
   color: inherit;
@@ -896,7 +951,7 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
 
 button.year-month:hover,
 button.year-month:focus-visible {
-  background: color-mix(in srgb, var(--color-page), var(--color-accent) 16%);
+  background: color-mix(in srgb, var(--color-page), var(--color-accent) 8%);
   outline: none;
 }
 

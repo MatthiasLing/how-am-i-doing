@@ -57,6 +57,8 @@ pub struct CategoryDefinition {
     pub key: String,
     #[serde(rename = "displayName")]
     pub display_name: String,
+    #[serde(default)]
+    pub description: String,
     #[serde(flatten)]
     pub category_type: CategoryType,
 }
@@ -281,6 +283,7 @@ mod tests {
                 CategoryDefinition {
                     key: "health".into(),
                     display_name: "Health".into(),
+                    description: "".into(),
                     category_type: CategoryType::Numeric {
                         range: [0.0, 10.0],
                         step: 0.5,
@@ -289,11 +292,13 @@ mod tests {
                 CategoryDefinition {
                     key: "exercised".into(),
                     display_name: "Exercised".into(),
+                    description: "".into(),
                     category_type: CategoryType::Boolean,
                 },
                 CategoryDefinition {
                     key: "sleep".into(),
                     display_name: "Sleep".into(),
+                    description: "".into(),
                     category_type: CategoryType::Numeric {
                         range: [0.0, 10.0],
                         step: 0.5,
