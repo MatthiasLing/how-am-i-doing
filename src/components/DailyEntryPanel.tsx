@@ -361,9 +361,12 @@ export default function DailyEntryPanel({
                   </Dialog.Close>
                 </div>
                 <JournalEditor
+                  date={date}
                   initialValue={journalBody.current}
                   onChange={updateJournal}
                   onBlur={flushSave}
+                  onError={(error) => setSaveError(String(error))}
+                  vaultPath={vaultPath ?? ""}
                 />
               </Dialog.Content>
             </Dialog.Overlay>
@@ -372,9 +375,12 @@ export default function DailyEntryPanel({
       </div>
       {!editorOpen && (
         <JournalEditor
+          date={date}
           initialValue={journalBody.current}
           onChange={updateJournal}
           onBlur={flushSave}
+          onError={(error) => setSaveError(String(error))}
+          vaultPath={vaultPath ?? ""}
         />
       )}
       {saveError && <small role="alert">Could not save entry: {saveError}</small>}

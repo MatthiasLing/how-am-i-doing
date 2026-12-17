@@ -16,7 +16,9 @@ pub fn run() {
             save_config,
             load_day,
             load_range,
-            save_day
+            save_day,
+            save_asset,
+            load_asset
         ])
         .run(tauri::generate_context!())
         .expect("error while running How Am I Doing");
@@ -133,6 +135,7 @@ fn create_vault(
         return Err("A vault already exists in this folder. Open it instead.".into());
     }
     fs::create_dir_all(vault_path.join("entries")).map_err(|error| error.to_string())?;
+    fs::create_dir_all(vault_path.join("assets")).map_err(|error| error.to_string())?;
     vault.save_config(&config).map_err(|error| error.to_string())?;
 
     let mut settings = load_app_settings(&app)?;
@@ -226,6 +229,26 @@ fn save_day(vault_path: String, date: String, source: String) -> Result<(), Stri
     let date = parse_date(&date)?;
     haid_vault::Vault::new(vault_path)
         .save_day(date, &source)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn save_asset(
+    vault_path: String,
+    date: String,
+    name: String,
+    contents: Vec<u8>,
+) -> Result<String, String> {
+    let date = parse_date(&date)?;
+    haid_vault::Vault::new(vault_path)
+        .save_asset(date, &name, &contents)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn load_asset(vault_path: String, name: String) -> Result<Vec<u8>, String> {
+    haid_vault::Vault::new(vault_path)
+        .load_asset(&name)
         .map_err(|error| error.to_string())
 }
 
