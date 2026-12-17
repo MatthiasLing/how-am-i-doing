@@ -867,28 +867,6 @@ button.storage-path-clear:not(.calendar-day):focus-visible {
   display: inline;
 }
 
-.calendar-legend {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  color: var(--color-muted-light);
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
-.legend-scale {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.legend-scale i {
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 0.25rem;
-}
-
 .year-grid {
   display: grid;
   flex: 0 0 100%;

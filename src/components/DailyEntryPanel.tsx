@@ -2,10 +2,11 @@ import { useCallback, useMemo, useRef, useState, type CSSProperties } from "reac
 import { useEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import chroma from "chroma-js";
 import matter from "gray-matter";
 import { numericValues, type Category } from "../categories";
-import JournalEditor, { type JournalEditorHandle } from "./JournalEditor";
+import JournalEditor from "./JournalEditor";
 
 type ScoreStyle = CSSProperties & {
   "--score-color"?: string;
@@ -172,18 +173,43 @@ export default function DailyEntryPanel({
   scoreCategoryKeys: string[];
 }) {
   const [loadedEntry, setLoadedEntry] = useState<LoadedDay | null | LoadError | undefined>(undefined);
-  const [dirty, setDirty] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
   const journalBody = useRef("");
-  const editorRef = useRef<JournalEditorHandle>(null);
-  const markDirty = useCallback(() => setDirty(true), []);
+  const dirty = useRef(false);
+  const saveTimeout = useRef<number | null>(null);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const saveEntryRef = useRef<(body: string) => Promise<void>>(async () => {});
+
+  const cancelScheduledSave = useCallback(() => {
+    if (saveTimeout.current === null) return;
+    window.clearTimeout(saveTimeout.current);
+    saveTimeout.current = null;
+  }, []);
+
+  const flushSave = useCallback(() => {
+    cancelScheduledSave();
+    if (!dirty.current) return saveQueue.current;
+    dirty.current = false;
+    return saveEntryRef.current(journalBody.current);
+  }, [cancelScheduledSave]);
+
+  const markDirty = useCallback(() => {
+    dirty.current = true;
+    cancelScheduledSave();
+    saveTimeout.current = window.setTimeout(() => {
+      saveTimeout.current = null;
+      void flushSave();
+    }, 250);
+  }, [cancelScheduledSave, flushSave]);
+
+  const updateJournal = useCallback((body: string) => {
+    journalBody.current = body;
+    markDirty();
+  }, [markDirty]);
+
   const loadedScores = loadedEntry && "data" in loadedEntry ? loadedEntry.data.scores : undefined;
   const entries = useCategoryEntries(categories, loadedScores, markDirty);
-
-  useEffect(() => {
-    journalBody.current = loadedEntry && "data" in loadedEntry ? loadedEntry.body : "";
-  }, [loadedEntry]);
 
   useEffect(() => {
     onScoreChange?.(
@@ -196,67 +222,81 @@ export default function DailyEntryPanel({
   }, [categories, entries, onScoreChange, scoreCategoryKeys]);
 
   useEffect(() => {
+    cancelScheduledSave();
+    dirty.current = false;
+
     if (!hasVault || !vaultPath) {
+      journalBody.current = "";
       setLoadedEntry(undefined);
       return;
     }
 
     let active = true;
     invoke<LoadedDay | null>("load_day", { date, vaultPath })
-      .then((entry) => active && setLoadedEntry(entry))
-      .catch((error: unknown) => active && setLoadedEntry({ error: String(error) }));
+      .then((entry) => {
+        if (!active) return;
+        journalBody.current = entry && "data" in entry ? entry.body : "";
+        setLoadedEntry(entry);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        journalBody.current = "";
+        setLoadedEntry({ error: String(error) });
+      });
 
     return () => {
       active = false;
     };
-  }, [date, hasVault, vaultPath]);
+  }, [cancelScheduledSave, date, hasVault, vaultPath]);
 
-  const saveEntry = useCallback(async (body: string) => {
+  const saveEntry = useCallback((body: string) => {
     if (!hasVault || !vaultPath || loadedEntry === undefined || (loadedEntry && "error" in loadedEntry)) {
-      return;
+      return saveQueue.current;
     }
 
     const scores = Object.fromEntries(
       categories.map((category) => [category.key, entries[category.key].value ?? null]),
     );
-    const source = matter.stringify(body, {
+    const source = matter.stringify({ content: body }, {
       schemaVersion: 0,
       date,
       scores,
     });
 
-    try {
-      await invoke("save_day", { date, source, vaultPath });
-      setSaveError("");
-    } catch (error: unknown) {
-      setSaveError(String(error));
-    }
+    saveQueue.current = saveQueue.current
+      .then(() => invoke("save_day", { date, source, vaultPath }))
+      .then(() => setSaveError(""))
+      .catch((error: unknown) => setSaveError(String(error)));
+    return saveQueue.current;
   }, [categories, date, entries, hasVault, loadedEntry, vaultPath]);
 
   useEffect(() => {
-    if (!dirty || !hasVault || !vaultPath || loadedEntry === undefined || (loadedEntry && "error" in loadedEntry)) {
-      return;
-    }
+    saveEntryRef.current = saveEntry;
+  }, [saveEntry]);
 
-    const timeout = window.setTimeout(() => {
-      void saveEntry(journalBody.current);
-    }, 250);
+  useEffect(() => () => {
+    void flushSave();
+  }, [flushSave]);
 
-    return () => window.clearTimeout(timeout);
-  }, [dirty, hasVault, loadedEntry, saveEntry, vaultPath]);
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+
+    void getCurrentWindow()
+      .onCloseRequested(flushSave)
+      .then((stop) => {
+        if (active) unlisten = stop;
+        else stop();
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [flushSave]);
 
   const dateLabel = formatDateLabel(date);
-
-  const saveJournal = useCallback((body: string) => {
-    journalBody.current = body;
-    markDirty();
-    void saveEntry(body);
-  }, [markDirty, saveEntry]);
-
-  const closeEditor = useCallback(() => {
-    editorRef.current?.save();
-    setEditorOpen(false);
-  }, []);
 
   if (hasVault && loadedEntry === undefined) {
     return (
@@ -304,11 +344,8 @@ export default function DailyEntryPanel({
         <Dialog.Root
           open={editorOpen}
           onOpenChange={(open) => {
-            if (!open) closeEditor();
-            else {
-              editorRef.current?.save();
-              setEditorOpen(true);
-            }
+            void flushSave();
+            setEditorOpen(open);
           }}
         >
           <Dialog.Trigger asChild>
@@ -325,9 +362,8 @@ export default function DailyEntryPanel({
                 </div>
                 <JournalEditor
                   initialValue={journalBody.current}
-                  onChange={markDirty}
-                  onSave={saveJournal}
-                  ref={editorRef}
+                  onChange={updateJournal}
+                  onBlur={flushSave}
                 />
               </Dialog.Content>
             </Dialog.Overlay>
@@ -337,9 +373,8 @@ export default function DailyEntryPanel({
       {!editorOpen && (
         <JournalEditor
           initialValue={journalBody.current}
-          onChange={markDirty}
-          onSave={saveJournal}
-          ref={editorRef}
+          onChange={updateJournal}
+          onBlur={flushSave}
         />
       )}
       {saveError && <small role="alert">Could not save entry: {saveError}</small>}
