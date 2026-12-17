@@ -7,6 +7,7 @@ type SettingsDialogProps = {
   categories: Category[];
   onAddCategory: (category: Category) => Promise<void>;
   onCreateVault: () => void;
+  onDeleteCategory: (key: string) => Promise<void>;
   onUpdateCategory: (category: Category) => Promise<void>;
   onChooseVault: () => void;
   onDisconnectVault: () => void;
@@ -27,6 +28,7 @@ export default function SettingsDialog({
   categories,
   onAddCategory,
   onCreateVault,
+  onDeleteCategory,
   onUpdateCategory,
   onChooseVault,
   onDisconnectVault,
@@ -55,6 +57,11 @@ export default function SettingsDialog({
     setFormOpen(false);
     setEditingCategoryKey(null);
   }, []);
+
+  const deleteCategory = useCallback(async (category: Category) => {
+    if (!window.confirm(`Delete ${category.name}?`)) return;
+    await onDeleteCategory(category.key);
+  }, [onDeleteCategory]);
 
   const handleSectionChange = useCallback((event: MouseEvent<HTMLButtonElement>) => {
     const nextSection = event.currentTarget.dataset.section;
@@ -187,6 +194,15 @@ export default function SettingsDialog({
                                 type="button"
                               >
                                 ✎
+                              </button>
+                              <button
+                                aria-label={`Delete ${category.name}`}
+                                className="settings-delete-button"
+                                onClick={() => void deleteCategory(category)}
+                                title={`Delete ${category.name}`}
+                                type="button"
+                              >
+                                ×
                               </button>
                             </div>
                           </li>

@@ -80,6 +80,23 @@ export default function App() {
     setCategories(categoriesFromConfig(nextConfig));
   }, [categories, config, vaultPath]);
 
+  const deleteCategory = useCallback(async (key: string) => {
+    if (!config || !vaultPath) throw new Error("The current vault config could not be loaded.");
+
+    const nextConfig = configFromCategories(
+      categories.filter((category) => category.key !== key),
+      config,
+    );
+    await invoke("save_config", { config: nextConfig, vaultPath });
+    const nextScoreCategoryKeys = scoreCategoryKeys.filter((categoryKey) => categoryKey !== key);
+    if (nextScoreCategoryKeys.length !== scoreCategoryKeys.length) {
+      await invoke("set_score_category_keys", { categoryKeys: nextScoreCategoryKeys, vaultPath });
+    }
+    setConfig(nextConfig);
+    setCategories(categoriesFromConfig(nextConfig));
+    setScoreCategoryKeys(nextScoreCategoryKeys);
+  }, [categories, config, scoreCategoryKeys, vaultPath]);
+
   const chooseVault = useCallback(async () => {
     setStorageError("");
     try {
@@ -184,6 +201,7 @@ export default function App() {
               onAddCategory={addCategory}
               onCreateVault={createVault}
               onChooseVault={chooseVault}
+              onDeleteCategory={deleteCategory}
               onDisconnectVault={disconnectVault}
               onUpdateCategory={updateCategory}
               onScoreCategoryKeysChange={updateScoreCategoryKeys}

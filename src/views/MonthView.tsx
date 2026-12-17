@@ -3,7 +3,7 @@ import type { Category } from "../categories";
 import DailyEntryPanel from "../components/DailyEntryPanel";
 import PeriodNavigation from "../components/PeriodNavigation";
 import { usePeriodCarousel } from "../components/PeriodCarousel";
-import { buildCalendarDays, devMaxScore } from "../dev";
+import { buildCalendarDays } from "../dev";
 import { formatDate, useRangeDays } from "../range";
 import { scoreColor } from "../scores";
 
@@ -12,7 +12,6 @@ type ScoreStyle = CSSProperties & {
 };
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const legendScores = [0, 2.5, 5, 7.5, devMaxScore];
 const today = new Date();
 const monthFormatter = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 
@@ -68,13 +67,6 @@ function CalendarPanel({
             </button>
           );
         })}
-      </div>
-      <div className="calendar-legend" aria-label="Score legend">
-        <span className="legend-scale" aria-hidden="true">
-          {legendScores.map((score) => (
-            <i key={score} style={{ backgroundColor: scoreColor(score) }} />
-          ))}
-        </span>
       </div>
     </section>
   );
