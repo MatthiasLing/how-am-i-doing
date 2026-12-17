@@ -1,26 +1,24 @@
-import { forwardRef, useImperativeHandle } from "react";
+import { useEffect, useRef } from "react";
 import { Editor, defaultValueCtx, rootCtx } from "@milkdown/core";
 import { commonmark } from "@milkdown/preset-commonmark";
 import { listener, listenerConfigCtx, listenerCtx } from "@milkdown/plugin-listener";
-import { Milkdown, MilkdownProvider, useEditor, useInstance } from "@milkdown/react";
-import { getMarkdown } from "@milkdown/utils";
+import { Milkdown, MilkdownProvider, useEditor } from "@milkdown/react";
 import { nord } from "@milkdown/theme-nord";
 import "@milkdown/theme-nord/style.css";
-
-export type JournalEditorHandle = {
-  save: () => void;
-};
 
 type JournalEditorProps = {
   initialValue: string;
   onChange: (markdown: string) => void;
-  onSave: (markdown: string) => void;
+  onBlur: () => void;
 };
 
-const JournalEditorContent = forwardRef<JournalEditorHandle, JournalEditorProps>(function JournalEditorContent(
-  { initialValue, onChange, onSave },
-  ref,
-) {
+function JournalEditorContent({ initialValue, onChange, onBlur }: JournalEditorProps) {
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  // The editor owns its document after mount, so callbacks must not rebuild it.
   useEditor((root) => Editor.make()
     .config((ctx) => {
       ctx.set(rootCtx, root);
@@ -31,34 +29,20 @@ const JournalEditorContent = forwardRef<JournalEditorHandle, JournalEditorProps>
     .use(listener)
     .config((ctx) => {
       ctx.set(listenerConfigCtx, { debounce: 0 });
-      ctx.get(listenerCtx).markdownUpdated((_ctx, markdown) => onChange(markdown));
-    }), [initialValue, onChange]);
-  const [loading, getEditor] = useInstance();
-
-  useImperativeHandle(ref, () => ({
-    save: () => {
-      if (!loading) onSave(getEditor().action(getMarkdown()));
-    },
-  }), [getEditor, loading, onSave]);
+      ctx.get(listenerCtx).markdownUpdated((_ctx, markdown) => onChangeRef.current(markdown));
+    }), []);
 
   return (
-    <div
-      className="journal-editor"
-      onBlur={() => {
-        if (!loading) onSave(getEditor().action(getMarkdown()));
-      }}
-    >
+    <div className="journal-editor" onBlur={onBlur}>
       <Milkdown />
     </div>
   );
-});
+}
 
-const JournalEditor = forwardRef<JournalEditorHandle, JournalEditorProps>(function JournalEditor(props, ref) {
+export default function JournalEditor(props: JournalEditorProps) {
   return (
     <MilkdownProvider>
-      <JournalEditorContent {...props} ref={ref} />
+      <JournalEditorContent {...props} />
     </MilkdownProvider>
   );
-});
-
-export default JournalEditor;
+}
