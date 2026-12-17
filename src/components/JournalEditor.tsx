@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
-import { Editor, defaultValueCtx, nodeViewCtx, rootCtx } from "@milkdown/core";
-import { commonmark } from "@milkdown/preset-commonmark";
+import { Editor, defaultValueCtx, rootCtx } from "@milkdown/core";
+import { commonmark, imageSchema } from "@milkdown/preset-commonmark";
 import { listener, listenerConfigCtx, listenerCtx } from "@milkdown/plugin-listener";
 import { Milkdown, MilkdownProvider, useEditor } from "@milkdown/react";
 import { nord } from "@milkdown/theme-nord";
-import { $prose } from "@milkdown/utils";
+import { $prose, $view } from "@milkdown/utils";
 import { Plugin } from "@milkdown/prose/state";
 import type { EditorView, NodeViewConstructor } from "@milkdown/prose/view";
 import { invoke } from "@tauri-apps/api/core";
@@ -128,12 +128,7 @@ function JournalEditorContent({ initialValue, vaultPath, date, onChange, onBlur,
     .config(nord)
     .use(commonmark)
     .use(imageUploadPlugin(vaultPath, date, onError))
-    .config((ctx) => {
-      ctx.update(nodeViewCtx, (nodeViews) => [
-        ...nodeViews,
-        ["image", imageNodeView(vaultPath)] as [string, NodeViewConstructor],
-      ]);
-    })
+    .use($view(imageSchema.node, () => imageNodeView(vaultPath)))
     .use(listener)
     .config((ctx) => {
       ctx.set(listenerConfigCtx, { debounce: 0 });
