@@ -1074,12 +1074,19 @@ button.year-month:focus-visible {
 }
 
 .journal-editor {
+  min-width: 0;
   min-height: 12rem;
+  overflow: hidden;
   padding: 0.85rem;
   border: 1px solid var(--color-border);
   border-radius: 0.65rem;
   color: var(--color-text);
   background: var(--color-surface);
+}
+
+.entry-panel > .journal-editor {
+  height: 12rem;
+  overflow-y: auto;
 }
 
 .journal-editor [data-milkdown-root] {
@@ -1091,6 +1098,7 @@ button.year-month:focus-visible {
 }
 
 .journal-editor .editor {
+  min-width: 0;
   min-height: 10rem;
   outline: none;
 }
