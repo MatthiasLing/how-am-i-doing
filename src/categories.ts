@@ -41,6 +41,7 @@ export type StoredConfig = {
 type StoredCategory = {
   key: string;
   displayName: string;
+  description?: string;
   type: "numeric" | "boolean";
   range?: [number, number];
   step?: number;
@@ -52,7 +53,7 @@ export function categoriesFromConfig(config: StoredConfig): Category[] {
       return {
         key: category.key,
         name: category.displayName,
-        description: "",
+        description: category.description ?? "",
         type: "boolean",
         initialValue: false,
       };
@@ -62,7 +63,7 @@ export function categoriesFromConfig(config: StoredConfig): Category[] {
     return {
       key: category.key,
       name: category.displayName,
-      description: "",
+      description: category.description ?? "",
       type: "numeric",
       min,
       max,
@@ -77,10 +78,16 @@ export function configFromCategories(categories: Category[], base: StoredConfig)
     ...base,
     categories: categories.map((category) =>
       category.type === "boolean"
-        ? { key: category.key, displayName: category.name, type: "boolean" }
+        ? {
+            key: category.key,
+            displayName: category.name,
+            description: category.description,
+            type: "boolean",
+          }
         : {
             key: category.key,
             displayName: category.name,
+            description: category.description,
             type: "numeric",
             range: [category.min, category.max],
             step: category.step,
